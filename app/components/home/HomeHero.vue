@@ -39,15 +39,22 @@ const HERO_IMAGE = {
 };
 
 const ui = {
-  grid: "grid grid-cols-1 gap-10 md:grid-cols-6 md:gap-x-2.5",
+  // Mobile: one column where the photo slides up under the title, as the desktop overlap does.
+  grid: "flex flex-col gap-10 md:grid md:grid-cols-6 md:gap-x-2.5",
+  // On mobile the column dissolves so the title, photo and welcome text can be ordered apart.
   textColumn:
-    "relative z-10 flex flex-col gap-10 md:col-span-3 md:row-start-1 md:gap-16 md:pt-20",
+    "max-md:contents relative z-10 flex flex-col gap-10 md:col-span-3 md:row-start-1 md:gap-16 md:pt-20",
   title: [
+    "relative z-10 max-md:-order-2",
     "font-serif font-light uppercase whitespace-nowrap text-primary-500",
     "text-[clamp(2.75rem,8.25vw,6.75rem)] leading-[0.875]",
   ],
   welcome: "text-primary font-medium md:max-w-md",
-  image:
-    "w-full aspect-[4/3] object-cover md:col-span-3 md:col-start-4 md:row-start-1 md:aspect-[5/7]",
+  image: [
+    "w-full aspect-[5/7] object-cover",
+    // Mobile: uncropped portrait, three quarters wide, tucked under the title and off the right edge.
+    "max-md:-order-1 max-md:w-3/4 max-md:self-end max-md:-mt-28 max-md:-mr-(--container-gutter)",
+    "md:col-span-3 md:col-start-4 md:row-start-1",
+  ],
 };
 </script>
