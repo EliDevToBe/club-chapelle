@@ -5,10 +5,10 @@
 
       <ul :class="ui.grid">
         <li v-for="card in cards" :key="card.label">
-          <a
-            :href="card.to"
-            target="_blank"
-            rel="noopener noreferrer"
+          <NuxtLink
+            :to="card.to"
+            :target="card.isExternal ? '_blank' : undefined"
+            :rel="card.isExternal ? 'noopener noreferrer' : undefined"
             :class="ui.card"
           >
             <span :class="ui.imageFrame">
@@ -24,9 +24,9 @@
             </span>
             <span :class="ui.label">
               {{ card.label }}
-              <span class="sr-only">(nouvel onglet)</span>
+              <span v-if="card.isExternal" class="sr-only">(nouvel onglet)</span>
             </span>
-          </a>
+          </NuxtLink>
         </li>
       </ul>
     </div>
@@ -44,23 +44,27 @@ import { useSiteSettings } from "~/composables/useSiteSettings";
 type DiscoverCard = {
   label: string;
   to: string;
+  /** External cards open the club's social pages in a new tab. */
+  isExternal: boolean;
   image: string;
   shiftingClass?: string;
 };
 
 const { instagramUrl, facebookUrl } = await useSiteSettings();
 
-/** Images are landscape placeholders (Unsplash License); all cards point to the club's social pages for now. */
+/** Images are landscape placeholders (Unsplash License); cards without a page of their own point to the club's social pages for now. */
 const cards = computed<DiscoverCard[]>(() => {
   return [
     {
       label: "La vie du club",
       to: facebookUrl.value,
+      isExternal: true,
       image: heroClubLifeThumbnail,
     },
     {
       label: "Les concours",
-      to: facebookUrl.value,
+      to: "/contests",
+      isExternal: false,
       image: competitionThumbnail,
       // 2× crop toward the right of the photo, written as a `transform` around the centre: same framing
       // as `scale-200 origin-[95%_200px]`, but the shared hover `scale` still zooms from the frame centre.
@@ -69,6 +73,7 @@ const cards = computed<DiscoverCard[]>(() => {
     {
       label: "L'actu Instagram",
       to: instagramUrl.value,
+      isExternal: true,
       image: instagramThumbnail,
       shiftingClass: "object-[center_-42px]",
     },
