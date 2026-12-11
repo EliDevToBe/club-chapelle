@@ -114,14 +114,6 @@
   }
 }
 
-/* Pulls a block inside `UContainer` out to the right edge of the viewport. */
-@utility bleed-right {
-  margin-right: calc(
-    -1 *
-    (var(--container-gutter) + max(0px, (100vw - var(--ui-container)) / 2))
-  );
-}
-
 /* Driven by the `v-reveal` directive (app/plugins/reveal.ts). */
 .reveal {
   transition:

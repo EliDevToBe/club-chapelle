@@ -62,7 +62,9 @@ const cards = computed<DiscoverCard[]>(() => {
       label: "Les concours",
       to: facebookUrl.value,
       image: competitionThumbnail,
-      shiftingClass: "scale-200 origin-[95%_200px] group-hover:scale-[1.9]",
+      // 2× crop toward the right of the photo, written as a `transform` around the centre: same framing
+      // as `scale-200 origin-[95%_200px]`, but the shared hover `scale` still zooms from the frame centre.
+      shiftingClass: "[transform:translate(-45%,calc(50%-200px))_scale(2)]",
     },
     {
       label: "L'actu Instagram",
