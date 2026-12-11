@@ -1,5 +1,5 @@
 <template>
-  <SiteSection tone="muted">
+  <SiteSection id="decouvrir" tone="muted">
     <div :class="ui.stack">
       <h2 :class="MAIN_SECTION_TITLE">Découvrir</h2>
 
