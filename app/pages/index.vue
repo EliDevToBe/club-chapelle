@@ -19,6 +19,9 @@ definePageMeta({
   layout: "default",
 });
 
+/** Anchored sections in page order; the contact anchor is the footer, rendered by the layout. */
+useScrollHashSync(["evenement", "philosophie", "informations", "contact"]);
+
 useHead({
   title: "Arc18 La Chapelle",
 });
