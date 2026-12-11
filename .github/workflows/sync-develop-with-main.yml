@@ -1,35 +1,27 @@
-name: Sync develop after release
+name: Sync develop with main
 
-# After a release PR (develop → main) merges, merge main back into develop so
-# release merge commits do not drift from the next release.
+# Manual only. Merges main back into develop, for the case where main received
+# a commit that develop does not have (a hotfix merged straight to main).
+#
+# Not needed after a normal release: the release merge commit on main carries
+# no content of its own, so develop can stay "behind" main without drift.
 #
 # Requires repo configuration:
 # - GitHub App (Contents: read/write) installed on this repository
-# - `vars.SYNC_APP_ID` and `secrets.SYNC_APP_PRIVATE_KEY` for that app
+# - `secrets.SYNC_APP_ID` and `secrets.SYNC_APP_PRIVATE_KEY` for that app
 # - App added to the `develop` ruleset bypass list (Integration, always allow)
 
 on:
-  pull_request:
-    types: [closed]
-    branches:
-      - main
   workflow_dispatch:
     inputs:
-      release_pr_number:
-        description: Release PR number (optional, used in the sync commit message)
+      reason:
+        description: Why develop needs main (optional, e.g. "hotfix #123"; used in the sync commit message)
         required: false
         type: string
 
 jobs:
   sync-develop:
     name: Merge main back into develop
-    if: >
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.pull_request.merged == true &&
-        github.event.pull_request.head.ref == 'develop' &&
-        contains(github.event.pull_request.title, 'Release to Production')
-      )
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -47,10 +39,7 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const prNumber =
-              context.eventName === "workflow_dispatch"
-                ? context.payload.inputs.release_pr_number
-                : String(context.payload.pull_request.number);
+            const reason = (context.payload.inputs?.reason ?? "").trim();
 
             const comparison = await github.rest.repos.compareCommitsWithBasehead({
               owner,
@@ -67,9 +56,9 @@ jobs:
               `main is ${comparison.data.ahead_by} commit(s) ahead of develop; merging main into develop.`,
             );
 
-            const commitMessage = prNumber
-              ? `chore: sync develop with main after release (#${prNumber})`
-              : "chore: sync develop with main after release";
+            const commitMessage = reason
+              ? `chore: sync develop with main (${reason})`
+              : "chore: sync develop with main";
 
             try {
               const merge = await github.rest.repos.merge({
