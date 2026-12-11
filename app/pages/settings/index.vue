@@ -167,7 +167,7 @@
                     <div :class="ui.formActions">
                       <UButton
                         type="submit"
-                        label="Envoyer le code"
+                        label="Changer d'email"
                         size="sm"
                         icon="i-ph-telegram-logo-duotone"
                         :loading="isSavingEmail"
@@ -232,7 +232,7 @@
                   <div :class="ui.formActions">
                     <UButton
                       type="submit"
-                      label="Mettre à jour le mot de passe"
+                      label="Mettre à jour"
                       size="sm"
                       icon="i-ph-key-duotone"
                       :loading="isSavingPassword"
