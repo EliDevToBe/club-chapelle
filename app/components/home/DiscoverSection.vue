@@ -24,7 +24,9 @@
             </span>
             <span :class="ui.label">
               {{ card.label }}
-              <span v-if="card.isExternal" class="sr-only">(nouvel onglet)</span>
+              <span v-if="card.isExternal" class="sr-only"
+                >(nouvel onglet)</span
+              >
             </span>
           </NuxtLink>
         </li>
@@ -79,7 +81,9 @@ const cards = computed<DiscoverCard[]>(() => {
       image: competitionThumbnail,
       // 2× crop toward the right of the photo, written as a `transform` around the centre: same framing
       // as `scale-200 origin-[95%_200px]`, but the shared hover `scale` still zooms from the frame centre.
-      shiftingClass: "[transform:translate(-45%,calc(50%-200px))_scale(2)]",
+      // The mobile frame is smaller, so its vertical shift is relative to keep the same framing.
+      shiftingClass:
+        "max-sm:[transform:translate(-45%,-34%)_scale(2)] sm:[transform:translate(-45%,calc(50%-200px))_scale(2)]",
     },
     {
       label: "L'actu Instagram",
@@ -94,13 +98,14 @@ const cards = computed<DiscoverCard[]>(() => {
 const ui = {
   stack: "flex flex-col gap-10",
   grid: "grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-2.5 object",
-  card: "group flex flex-col gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
+  // Mobile: the stacked cards are a little narrower than the column and centred in it.
+  card: "group flex flex-col gap-2 max-sm:mx-auto max-sm:w-5/6 sm:gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
   imageFrame: "block overflow-hidden",
   image:
     "aspect-[3/2] w-full object-cover transition-transform duration-500 group-hover:scale-105",
   label: [
     "px-2 font-label font-bold uppercase leading-tight text-primary-500",
-    "text-2xl lg:text-3xl group-hover:underline underline-offset-6 decoration-2",
+    "text-lg sm:text-2xl lg:text-3xl group-hover:underline underline-offset-6 decoration-2",
   ],
 };
 </script>
