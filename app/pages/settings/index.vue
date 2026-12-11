@@ -26,7 +26,9 @@
               <UCard>
                 <template #header>
                   <h2 :class="ui.cardTitle">Profil</h2>
-                  <p :class="ui.cardDescription">Ce nom n’est pas public.</p>
+                  <p :class="ui.cardDescription">
+                    Ce nom n’est pas public, c'est juste pour toi.
+                  </p>
                 </template>
 
                 <UForm
