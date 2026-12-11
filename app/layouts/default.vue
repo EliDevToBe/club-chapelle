@@ -8,7 +8,7 @@
       <slot />
     </UMain>
 
-    <AppSiteFooter :compact="route.meta.compactFooter === true" />
+    <AppSiteFooter :compact="isFooterCompact" />
   </div>
 </template>
 
@@ -17,6 +17,12 @@ import AppSiteFooter from "~/components/layout/AppSiteFooter.vue";
 import AppSiteHeader from "~/components/layout/AppSiteHeader.vue";
 
 const route = useRoute();
+const error = useError();
+
+/** Error pages (404 included) get the slim footer too, whatever route they replaced. */
+const isFooterCompact = computed(() => {
+  return route.meta.compactFooter === true || Boolean(error.value);
+});
 
 const ui = {
   skipLink: [
