@@ -8,8 +8,9 @@ export const DEFAULT_HOMEPAGE_WELCOME: TextSection = {
   title: "Bienvenue aux Archers de La Chapelle",
   subtitle: "",
   paragraphs: [
-    "Les Archers de La Chapelle (ARC18) est un club de tir à l’arc à Paris. Ce site remplace l’ancienne vitrine pour offrir une information plus claire aux visiteurs, aux futurs adhérents et aux membres.",
-    "Retrouvez toutes les informations pratiques et les moyens de nous contacter, le tout au même endroit.",
+    "Nous sommes un club de tir à l’arc à Paris 18e arrondissement affilié à la Fédération Française de Tir à l’Arc.",
+    "Depuis 2013 nous pratiquons et enseignons le tir à l’arc lors d’entraînements intérieurs et extérieurs.",
+    "Le club compte une cinquantaine d’archers·ères de tous âges, compétiteurs ou loisirs. Convivialité, entraide et fair-play sont à l’honneur !",
   ],
 };
 
