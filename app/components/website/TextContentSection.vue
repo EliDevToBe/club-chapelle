@@ -36,16 +36,11 @@
           >
             <UIcon name="i-ph-dots-six-vertical-bold" />
           </button>
-          <UTextarea
-            v-model="paragraph.text"
-            :rows="2"
-            :class="ui.paragraphInput"
+          <RichParagraphEditor
+            v-model="paragraph.content"
             :disabled="isSaving"
             :placeholder="ui.copy.paragraphPlaceholder"
-            autoresize
-            :ui="{
-              base: 'text-base!',
-            }"
+            :aria-label="`${ui.copy.paragraphAria} ${paragraphIndex + 1}`"
           />
           <UButton
             type="button"
@@ -60,12 +55,11 @@
         </div>
       </div>
       <template v-else>
-        <p
+        <RichParagraph
           v-for="(paragraph, paragraphIndex) in textSection.paragraphs"
           :key="`paragraph-${paragraphIndex}`"
-        >
-          {{ paragraph }}
-        </p>
+          :paragraph="paragraph"
+        />
       </template>
 
       <div v-if="isEditing" :class="ui.addRow">
@@ -88,9 +82,11 @@
 import { useSortable } from "@vueuse/integrations/useSortable";
 import ContentTextWrapper from "~/components/layout/ContentTextWrapper.vue";
 import EditableChapSection from "~/components/ui/EditableChapSection.vue";
+import RichParagraph from "~/components/website/RichParagraph.vue";
 import { useChapToast } from "~/composables/useChapToasts";
 import { useTextSection } from "~/composables/useTextSection";
 import { useZod } from "~/composables/useZod";
+import type { RichParagraph as RichParagraphContent } from "~~/shared/website/rich-text.schema";
 import {
   cloneTextSection,
   parseTextSection,
@@ -98,9 +94,15 @@ import {
 } from "~~/shared/website/text-section.schema";
 import type { TextSectionKey } from "~~/shared/website/website-config.keys";
 
+// The TipTap editor is only downloaded once an Admin starts editing.
+const RichParagraphEditor = defineAsyncComponent(() => {
+  return import("~/components/website/RichParagraphEditor.vue");
+});
+
 type ParagraphDraft = {
   id: string;
-  text: string;
+  /** Usually one paragraph; more once Enter splits the row. */
+  content: RichParagraphContent[];
 };
 
 type TextSectionFormState = {
@@ -130,13 +132,13 @@ const ui = {
   paragraphRow: "flex items-start gap-2",
   dragHandle:
     "mt-1 inline-flex cursor-grab items-center text-muted active:cursor-grabbing disabled:cursor-not-allowed",
-  paragraphInput: "w-full min-w-0 bg-transparent text-base md:text-lg",
   addRow: "flex justify-center",
   copy: {
     editAria: "Modifier la section",
     reorderAria: "Réordonner le paragraphe",
     removeAria: "Supprimer le paragraphe",
     paragraphPlaceholder: "Paragraphe",
+    paragraphAria: "Paragraphe",
     addParagraph: "Ajouter un paragraphe",
   },
 };
@@ -159,10 +161,12 @@ const paragraphsEl = useTemplateRef<HTMLElement>("paragraphsEl");
 const formParagraphs = toRef(formState, "paragraphs");
 let stopSortable: (() => void) | null = null;
 
-const createParagraphDraft = (text = ""): ParagraphDraft => {
+const createParagraphDraft = (
+  paragraph?: RichParagraphContent,
+): ParagraphDraft => {
   return {
     id: crypto.randomUUID(),
-    text,
+    content: paragraph ? [paragraph] : [],
   };
 };
 
@@ -210,8 +214,8 @@ const saveEdit = async (): Promise<void> => {
     validatedSection = parseTextSection({
       title: formState.title,
       subtitle: formState.subtitle,
-      paragraphs: formState.paragraphs.map((paragraph) => {
-        return paragraph.text;
+      paragraphs: formState.paragraphs.flatMap((paragraph) => {
+        return paragraph.content;
       }),
     });
   } catch (validationError) {
@@ -260,7 +264,7 @@ watch(isEditing, async (editing) => {
   const sortable = useSortable(paragraphsEl, formParagraphs, {
     handle: ".section-drag-handle",
     animation: 200,
-    filter: "input, textarea, button:not(.section-drag-handle)",
+    filter: "input, textarea, [contenteditable], button:not(.section-drag-handle)",
     preventOnFilter: false,
   });
   stopSortable = sortable.stop;

@@ -17,17 +17,18 @@ describe("defaultTextSection", () => {
 });
 
 describe("cloneTextSection", () => {
-  it("returns a shallow copy of paragraphs", () => {
+  it("returns a deep copy of paragraphs and their runs", () => {
     const cloned = cloneTextSection(DEFAULT_INFOS_INTRODUCTION);
-    const firstParagraph = cloned.paragraphs[0];
+    const firstRun = cloned.paragraphs[0]?.[0];
+    const seedRun = DEFAULT_INFOS_INTRODUCTION.paragraphs[0]?.[0];
 
-    if (firstParagraph === undefined) {
+    if (firstRun === undefined || seedRun === undefined) {
       throw new Error("seed should include at least one paragraph");
     }
 
     expect(cloned).toEqual(DEFAULT_INFOS_INTRODUCTION);
-    cloned.paragraphs[0] = "changed";
-    expect(DEFAULT_INFOS_INTRODUCTION.paragraphs[0]).not.toBe("changed");
+    firstRun.text = "changed";
+    expect(seedRun.text).not.toBe("changed");
   });
 });
 
@@ -65,6 +66,19 @@ describe("normaliseTextSection", () => {
     ).toBe("");
   });
 
+  it("upgrades stored plain-string paragraphs to single runs", () => {
+    expect(
+      normaliseTextSection(
+        {
+          title: DEFAULT_INFOS_INTRODUCTION.title,
+          subtitle: "",
+          paragraphs: ["  Ancien paragraphe  ", "Deuxième"],
+        },
+        DEFAULT_INFOS_INTRODUCTION,
+      ).paragraphs,
+    ).toEqual([[{ text: "Ancien paragraphe" }], [{ text: "Deuxième" }]]);
+  });
+
   it("falls back to seed paragraphs when the stored list is empty", () => {
     expect(
       normaliseTextSection(
@@ -85,13 +99,35 @@ describe("parseTextSection", () => {
       parseTextSection({
         title: "  Titre  ",
         subtitle: "  Sous-titre  ",
-        paragraphs: ["  Premier  ", "  Deuxième  "],
+        paragraphs: [
+          [
+            { text: "  Premier ", bold: true },
+            { text: "mot  ", highlight: true, color: "primary" },
+          ],
+          [{ text: "  Deuxième  " }],
+        ],
       }),
     ).toEqual({
       title: "Titre",
       subtitle: "Sous-titre",
-      paragraphs: ["Premier", "Deuxième"],
+      paragraphs: [
+        [
+          { text: "Premier ", bold: true },
+          { text: "mot", highlight: true, color: "primary" },
+        ],
+        [{ text: "Deuxième" }],
+      ],
     });
+  });
+
+  it("accepts plain-string paragraphs from older clients", () => {
+    expect(
+      parseTextSection({
+        title: "Titre",
+        subtitle: "",
+        paragraphs: ["  Premier  "],
+      }).paragraphs,
+    ).toEqual([[{ text: "Premier" }]]);
   });
 
   it("drops empty paragraphs", () => {
@@ -99,9 +135,15 @@ describe("parseTextSection", () => {
       parseTextSection({
         title: "Titre",
         subtitle: "",
-        paragraphs: ["Premier", "   ", "Deuxième"],
+        paragraphs: [
+          [{ text: "Premier" }],
+          "   ",
+          [{ text: "  ", bold: true }],
+          [],
+          [{ text: "Deuxième" }],
+        ],
       }).paragraphs,
-    ).toEqual(["Premier", "Deuxième"]);
+    ).toEqual([[{ text: "Premier" }], [{ text: "Deuxième" }]]);
   });
 
   it("rejects an empty title", () => {

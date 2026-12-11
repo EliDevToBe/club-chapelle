@@ -8,7 +8,14 @@ import { TEXT_SECTION_KEYS } from "~~/shared/website/website-config.keys";
 const nextSection = {
   title: "Infos du club",
   subtitle: "Qui sommes-nous ?",
-  paragraphs: ["Premier paragraphe.", "Second paragraphe."],
+  paragraphs: [
+    [
+      { text: "Premier ", bold: true },
+      { text: "paragraphe", highlight: true, color: "primary" as const },
+      { text: "." },
+    ],
+    [{ text: "Second paragraphe." }],
+  ],
 };
 
 describe("PatchTextSection", () => {
