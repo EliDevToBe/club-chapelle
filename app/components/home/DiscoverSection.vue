@@ -39,6 +39,7 @@ import heroClubLifeThumbnail from "~/assets/hero_clublife_thumbnail.webp";
 import instagramThumbnail from "~/assets/instagram_thumbnail.webp";
 import SiteSection from "~/components/layout/SiteSection.vue";
 import { MAIN_SECTION_TITLE } from "~/components/ui/style";
+import { useAuthUser } from "~/composables/useAuthUser";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 
 type DiscoverCard = {
@@ -51,6 +52,17 @@ type DiscoverCard = {
 };
 
 const { instagramUrl, facebookUrl } = await useSiteSettings();
+// The session is already resolved by the global auth middleware.
+const { user } = useAuthUser();
+
+/** Logged-in users get the contests page; visitors keep the club's Facebook page. */
+const contestsLink = computed<Pick<DiscoverCard, "to" | "isExternal">>(() => {
+  if (user.value) {
+    return { to: "/contests", isExternal: false };
+  }
+
+  return { to: facebookUrl.value, isExternal: true };
+});
 
 /** Images are landscape placeholders (Unsplash License); cards without a page of their own point to the club's social pages for now. */
 const cards = computed<DiscoverCard[]>(() => {
@@ -63,8 +75,7 @@ const cards = computed<DiscoverCard[]>(() => {
     },
     {
       label: "Les concours",
-      to: "/contests",
-      isExternal: false,
+      ...contestsLink.value,
       image: competitionThumbnail,
       // 2× crop toward the right of the photo, written as a `transform` around the centre: same framing
       // as `scale-200 origin-[95%_200px]`, but the shared hover `scale` still zooms from the frame centre.
