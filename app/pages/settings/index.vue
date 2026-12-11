@@ -26,7 +26,9 @@
               <UCard>
                 <template #header>
                   <h2 :class="ui.cardTitle">Profil</h2>
-                  <p :class="ui.cardDescription">Ce nom n’est pas public.</p>
+                  <p :class="ui.cardDescription">
+                    Ce nom n’est pas public, c'est juste pour toi.
+                  </p>
                 </template>
 
                 <UForm
@@ -165,7 +167,7 @@
                     <div :class="ui.formActions">
                       <UButton
                         type="submit"
-                        label="Envoyer le code"
+                        label="Changer d'email"
                         size="sm"
                         icon="i-ph-telegram-logo-duotone"
                         :loading="isSavingEmail"
@@ -230,7 +232,7 @@
                   <div :class="ui.formActions">
                     <UButton
                       type="submit"
-                      label="Mettre à jour le mot de passe"
+                      label="Mettre à jour"
                       size="sm"
                       icon="i-ph-key-duotone"
                       :loading="isSavingPassword"

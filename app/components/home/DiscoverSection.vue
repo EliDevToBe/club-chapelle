@@ -1,14 +1,14 @@
 <template>
-  <SiteSection tone="muted">
+  <SiteSection id="decouvrir" tone="muted">
     <div :class="ui.stack">
       <h2 :class="MAIN_SECTION_TITLE">Découvrir</h2>
 
       <ul :class="ui.grid">
         <li v-for="card in cards" :key="card.label">
-          <a
-            :href="card.to"
-            target="_blank"
-            rel="noopener noreferrer"
+          <NuxtLink
+            :to="card.to"
+            :target="card.isExternal ? '_blank' : undefined"
+            :rel="card.isExternal ? 'noopener noreferrer' : undefined"
             :class="ui.card"
           >
             <span :class="ui.imageFrame">
@@ -24,9 +24,11 @@
             </span>
             <span :class="ui.label">
               {{ card.label }}
-              <span class="sr-only">(nouvel onglet)</span>
+              <span v-if="card.isExternal" class="sr-only"
+                >(nouvel onglet)</span
+              >
             </span>
-          </a>
+          </NuxtLink>
         </li>
       </ul>
     </div>
@@ -39,36 +41,54 @@ import heroClubLifeThumbnail from "~/assets/hero_clublife_thumbnail.webp";
 import instagramThumbnail from "~/assets/instagram_thumbnail.webp";
 import SiteSection from "~/components/layout/SiteSection.vue";
 import { MAIN_SECTION_TITLE } from "~/components/ui/style";
+import { useAuthUser } from "~/composables/useAuthUser";
 import { useSiteSettings } from "~/composables/useSiteSettings";
 
 type DiscoverCard = {
   label: string;
   to: string;
+  /** External cards open the club's social pages in a new tab. */
+  isExternal: boolean;
   image: string;
   shiftingClass?: string;
 };
 
 const { instagramUrl, facebookUrl } = await useSiteSettings();
+// The session is already resolved by the global auth middleware.
+const { user } = useAuthUser();
 
-/** Images are landscape placeholders (Unsplash License); all cards point to the club's social pages for now. */
+/** Logged-in users get the contests page; visitors keep the club's Facebook page. */
+const contestsLink = computed<Pick<DiscoverCard, "to" | "isExternal">>(() => {
+  if (user.value) {
+    return { to: "/contests", isExternal: false };
+  }
+
+  return { to: facebookUrl.value, isExternal: true };
+});
+
+/** Images are landscape placeholders (Unsplash License); cards without a page of their own point to the club's social pages for now. */
 const cards = computed<DiscoverCard[]>(() => {
   return [
     {
       label: "La vie du club",
       to: facebookUrl.value,
+      isExternal: true,
       image: heroClubLifeThumbnail,
     },
     {
       label: "Les concours",
-      to: facebookUrl.value,
+      ...contestsLink.value,
       image: competitionThumbnail,
       // 2× crop toward the right of the photo, written as a `transform` around the centre: same framing
       // as `scale-200 origin-[95%_200px]`, but the shared hover `scale` still zooms from the frame centre.
-      shiftingClass: "[transform:translate(-45%,calc(50%-200px))_scale(2)]",
+      // The mobile frame is smaller, so its vertical shift is relative to keep the same framing.
+      shiftingClass:
+        "max-sm:[transform:translate(-45%,-34%)_scale(2)] sm:[transform:translate(-45%,calc(50%-200px))_scale(2)]",
     },
     {
       label: "L'actu Instagram",
       to: instagramUrl.value,
+      isExternal: true,
       image: instagramThumbnail,
       shiftingClass: "object-[center_-42px]",
     },
@@ -78,13 +98,14 @@ const cards = computed<DiscoverCard[]>(() => {
 const ui = {
   stack: "flex flex-col gap-10",
   grid: "grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-2.5 object",
-  card: "group flex flex-col gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
+  // Mobile: the stacked cards are a little narrower than the column and centred in it.
+  card: "group flex flex-col gap-2 max-sm:mx-auto max-sm:w-5/6 sm:gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
   imageFrame: "block overflow-hidden",
   image:
     "aspect-[3/2] w-full object-cover transition-transform duration-500 group-hover:scale-105",
   label: [
     "px-2 font-label font-bold uppercase leading-tight text-primary-500",
-    "text-2xl lg:text-3xl group-hover:underline underline-offset-6 decoration-2",
+    "text-lg sm:text-2xl lg:text-3xl group-hover:underline underline-offset-6 decoration-2",
   ],
 };
 </script>
