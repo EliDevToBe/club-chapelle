@@ -43,10 +43,17 @@ const findActiveAnchor = (anchorIds: readonly string[]): string | null => {
  * scroll behaviour does not move the page.
  */
 export const useScrollHashSync = (anchorIds: readonly string[]): void => {
+  // The page that owns the anchors. During back/forward navigation the browser changes the address
+  // before this page is unmounted, so a late scroll event must not write a hash on another page.
+  const ownPath = useRoute().path;
   let pendingFrame: number | null = null;
 
   const syncHash = (): void => {
     pendingFrame = null;
+
+    if (window.location.pathname !== ownPath) {
+      return;
+    }
 
     const activeAnchor = findActiveAnchor(anchorIds);
     const hash = activeAnchor ? `#${activeAnchor}` : "";
