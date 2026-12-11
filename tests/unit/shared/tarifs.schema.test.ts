@@ -3,7 +3,6 @@ import {
   cloneTarifs,
   defaultTarifs,
   hasTarifsDocumentFields,
-  isCalloutSegmentVisible,
   normaliseTarifs,
   parseTarifs,
 } from "~~/shared/website/tarifs.schema";
@@ -16,7 +15,7 @@ describe("defaultTarifs", () => {
 });
 
 describe("cloneTarifs", () => {
-  it("returns a deep copy of items and callout segments", () => {
+  it("returns a deep copy of items", () => {
     const cloned = cloneTarifs(DEFAULT_TARIFS);
     const clonedItem = cloned.items[0];
     const seedItem = DEFAULT_TARIFS.items[0];
@@ -44,7 +43,6 @@ describe("normaliseTarifs", () => {
           subtitle: "",
           intro: DEFAULT_TARIFS.intro,
           items: DEFAULT_TARIFS.items,
-          callout_segments: DEFAULT_TARIFS.callout_segments,
         },
         { ...DEFAULT_TARIFS, subtitle: "Ancien sous-titre" },
       ).subtitle,
@@ -57,7 +55,6 @@ describe("normaliseTarifs", () => {
         {
           intro: DEFAULT_TARIFS.intro,
           items: DEFAULT_TARIFS.items,
-          callout_segments: DEFAULT_TARIFS.callout_segments,
         },
         DEFAULT_TARIFS,
       ).title,
@@ -71,11 +68,30 @@ describe("normaliseTarifs", () => {
           title: DEFAULT_TARIFS.title,
           intro: DEFAULT_TARIFS.intro,
           items: [],
-          callout_segments: DEFAULT_TARIFS.callout_segments,
         },
         DEFAULT_TARIFS,
       ).items,
     ).toEqual([]);
+  });
+
+  it("drops a legacy callout_segments field from stored settings", () => {
+    const normalised = normaliseTarifs(
+      {
+        ...DEFAULT_TARIFS,
+        callout_segments: [
+          {
+            id: "seg-legacy",
+            text: "Ancien encart",
+            style: "highlight",
+            insert_contact_email: false,
+          },
+        ],
+      },
+      DEFAULT_TARIFS,
+    );
+
+    expect(normalised).toEqual(DEFAULT_TARIFS);
+    expect(normalised).not.toHaveProperty("callout_segments");
   });
 
   it("falls back to seed when a stored item is invalid", () => {
@@ -84,7 +100,6 @@ describe("normaliseTarifs", () => {
         {
           title: DEFAULT_TARIFS.title,
           intro: DEFAULT_TARIFS.intro,
-          callout_segments: DEFAULT_TARIFS.callout_segments,
           items: [
             {
               id: "broken",
@@ -113,14 +128,6 @@ describe("parseTarifs", () => {
             amount: "  195 euros  ",
           },
         ],
-        callout_segments: [
-          {
-            id: "seg-1",
-            text: " avant ",
-            style: "highlight",
-            insert_contact_email: false,
-          },
-        ],
       }),
     ).toEqual({
       title: "Tarifs",
@@ -133,33 +140,7 @@ describe("parseTarifs", () => {
           amount: "195 euros",
         },
       ],
-      callout_segments: [
-        {
-          id: "seg-1",
-          text: " avant ",
-          style: "highlight",
-          insert_contact_email: false,
-        },
-      ],
     });
-  });
-
-  it("preserves leading and trailing spaces in callout text", () => {
-    expect(
-      parseTarifs({
-        title: "Tarifs",
-        intro: "Intro",
-        items: DEFAULT_TARIFS.items,
-        callout_segments: [
-          {
-            id: "seg-1",
-            text: " afin de savoir",
-            style: "plain",
-            insert_contact_email: false,
-          },
-        ],
-      }).callout_segments[0]?.text,
-    ).toBe(" afin de savoir");
   });
 
   it("rejects an empty title", () => {
@@ -168,7 +149,6 @@ describe("parseTarifs", () => {
         title: "   ",
         intro: "Intro",
         items: DEFAULT_TARIFS.items,
-        callout_segments: [],
       });
     }).toThrow();
   });
@@ -185,45 +165,19 @@ describe("parseTarifs", () => {
             amount: "195 euros",
           },
         ],
-        callout_segments: [],
       });
     }).toThrow();
   });
 });
 
-describe("isCalloutSegmentVisible", () => {
-  it("treats contact-email placeholders as visible", () => {
-    expect(
-      isCalloutSegmentVisible({
-        id: "seg-email",
-        text: "",
-        style: "highlight",
-        insert_contact_email: true,
-      }),
-    ).toBe(true);
-  });
-
-  it("hides empty text segments without an email placeholder", () => {
-    expect(
-      isCalloutSegmentVisible({
-        id: "seg-empty",
-        text: "",
-        style: "plain",
-        insert_contact_email: false,
-      }),
-    ).toBe(false);
-  });
-});
-
 describe("hasTarifsDocumentFields", () => {
-  it("requires title, subtitle, intro, items, and callout_segments", () => {
+  it("requires title, subtitle, intro, and items", () => {
     expect(
       hasTarifsDocumentFields({
         title: "Tarifs",
         subtitle: "",
         intro: "Intro",
         items: [],
-        callout_segments: [],
       }),
     ).toBe(true);
     expect(
