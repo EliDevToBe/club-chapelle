@@ -3,6 +3,8 @@ export type ContentImage = {
   alt: string;
 };
 
+export type ContentImageRatio = "portrait" | "square" | "landscape" | "wide";
+
 export type ContentStory = {
   title: string;
   /** Short category shown in the meta line, e.g. "Salle" or "Championnat". */
@@ -10,7 +12,10 @@ export type ContentStory = {
   /** ISO date (YYYY-MM-DD). */
   publishedOn: string;
   paragraphs: string[];
-  image: ContentImage;
+  /** At least one image; several are shown as a carousel. */
+  images: ContentImage[];
+  /** Overrides the photo frame's ratio, which otherwise comes from the story's variant. */
+  imageRatio?: ContentImageRatio;
 };
 
 /**
