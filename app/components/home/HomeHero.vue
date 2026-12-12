@@ -48,8 +48,8 @@ const ui = {
   title: [
     "relative z-10 max-md:-order-2",
     "font-serif font-light uppercase whitespace-nowrap text-primary-500",
-    // Mobile: sized from the width between the gutters so "LES ARCHERS", the longest line, fills it without overflowing.
-    "text-[length:min((100vw_-_2*var(--container-gutter))/6.8,4rem)] md:text-[clamp(2.75rem,8.25vw,6.75rem)] leading-[0.875]",
+    // Mobile: sized from the width between the gutters so "LES ARCHERS", the longest line, fits with a little room to spare.
+    "text-[length:min((100vw_-_2*var(--container-gutter))/7.2,3.75rem)] md:text-[clamp(2.75rem,8.25vw,6.75rem)] leading-[0.875]",
   ],
   welcome: "md:max-w-md",
   image: [
