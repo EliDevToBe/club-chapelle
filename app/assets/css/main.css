@@ -32,6 +32,9 @@
   --font-serif: "Newsreader", ui-serif, Georgia, serif;
   --font-label: "Jost", "Futura PT", Futura, ui-sans-serif, sans-serif;
   --default-font-family: var(--font-serif);
+
+  /* Body copy line-height from the design (tight Newsreader setting): `leading-body`. */
+  --leading-body: 1.25;
 }
 
 :root {
