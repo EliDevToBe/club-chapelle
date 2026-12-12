@@ -16,14 +16,6 @@ const nextTarifs = {
       amount: "200 euros",
     },
   ],
-  callout_segments: [
-    {
-      id: "seg-1",
-      text: "Écrivez-nous.",
-      style: "plain" as const,
-      insert_contact_email: false,
-    },
-  ],
 };
 
 describe("PatchTarifs", () => {

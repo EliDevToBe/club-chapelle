@@ -1,17 +1,8 @@
 import { z } from "zod";
 import {
   asNonEmptyString,
-  asStringOrEmpty,
   asTrimmedString,
 } from "~~/shared/utils/base-string.helper";
-
-export const TARIFS_CALLOUT_STYLES = [
-  "plain",
-  "highlight",
-  "emphasis",
-] as const;
-
-export type TarifsCalloutStyle = (typeof TARIFS_CALLOUT_STYLES)[number];
 
 export type TarifsItem = {
   id: string;
@@ -19,19 +10,11 @@ export type TarifsItem = {
   amount: string;
 };
 
-export type TarifsCalloutSegment = {
-  id: string;
-  text: string;
-  style: TarifsCalloutStyle;
-  insert_contact_email: boolean;
-};
-
 export type Tarifs = {
   title: string;
   subtitle: string;
   intro: string;
   items: TarifsItem[];
-  callout_segments: TarifsCalloutSegment[];
 };
 
 export const TARIFS_FIELD_KEYS = [
@@ -39,7 +22,6 @@ export const TARIFS_FIELD_KEYS = [
   "subtitle",
   "intro",
   "items",
-  "callout_segments",
 ] as const satisfies ReadonlyArray<keyof Tarifs>;
 
 export const tarifsItemSchema = z.object({
@@ -48,31 +30,15 @@ export const tarifsItemSchema = z.object({
   amount: z.string().min(1, "Le montant est requis"),
 });
 
-export const tarifsCalloutSegmentSchema = z.object({
-  id: z.string().min(1),
-  text: z.string(),
-  style: z.enum(TARIFS_CALLOUT_STYLES),
-  insert_contact_email: z.boolean(),
-});
-
 export const tarifsSchema = z.object({
   title: z.string().min(1, "Le titre est requis"),
   subtitle: z.string(),
   intro: z.string(),
   items: z.array(tarifsItemSchema),
-  callout_segments: z.array(tarifsCalloutSegmentSchema),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null;
-};
-
-const asCalloutStyle = (value: unknown): TarifsCalloutStyle => {
-  if (value === "highlight" || value === "emphasis" || value === "plain") {
-    return value;
-  }
-
-  return "plain";
 };
 
 const prepareTarifsItem = (
@@ -88,25 +54,10 @@ const prepareTarifsItem = (
   };
 };
 
-const prepareCalloutSegment = (
-  raw: unknown,
-  index: number,
-): Record<string, unknown> => {
-  const record = isRecord(raw) ? raw : {};
-
-  return {
-    id: asNonEmptyString(record.id) ?? `tarifs-callout-${index}`,
-    text: asStringOrEmpty(record.text),
-    style: asCalloutStyle(record.style),
-    insert_contact_email: record.insert_contact_email === true,
-  };
-};
-
 const prepareTarifsRecord = (
   record: Record<string, unknown>,
 ): Record<string, unknown> => {
   const itemsRaw = record.items;
-  const segmentsRaw = record.callout_segments;
 
   return {
     title: asTrimmedString(record.title),
@@ -115,11 +66,6 @@ const prepareTarifsRecord = (
     items: Array.isArray(itemsRaw)
       ? itemsRaw.map((item, index) => {
           return prepareTarifsItem(item, index);
-        })
-      : [],
-    callout_segments: Array.isArray(segmentsRaw)
-      ? segmentsRaw.map((segment, index) => {
-          return prepareCalloutSegment(segment, index);
         })
       : [],
   };
@@ -137,20 +83,7 @@ export const cloneTarifs = (value: Tarifs): Tarifs => {
     items: value.items.map((item) => {
       return { ...item };
     }),
-    callout_segments: value.callout_segments.map((segment) => {
-      return { ...segment };
-    }),
   };
-};
-
-export const isCalloutSegmentVisible = (
-  segment: TarifsCalloutSegment,
-): boolean => {
-  if (segment.insert_contact_email) {
-    return true;
-  }
-
-  return segment.text.length > 0;
 };
 
 export const normaliseTarifs = (raw: unknown, seed: Tarifs): Tarifs => {
@@ -159,7 +92,6 @@ export const normaliseTarifs = (raw: unknown, seed: Tarifs): Tarifs => {
   }
 
   const itemsRaw = raw.items;
-  const segmentsRaw = raw.callout_segments;
   const merged: Record<string, unknown> = {
     title: asNonEmptyString(raw.title) ?? seed.title,
     subtitle:
@@ -172,11 +104,6 @@ export const normaliseTarifs = (raw: unknown, seed: Tarifs): Tarifs => {
           return prepareTarifsItem(item, index);
         })
       : seed.items,
-    callout_segments: Array.isArray(segmentsRaw)
-      ? segmentsRaw.map((segment, index) => {
-          return prepareCalloutSegment(segment, index);
-        })
-      : seed.callout_segments,
   };
 
   try {

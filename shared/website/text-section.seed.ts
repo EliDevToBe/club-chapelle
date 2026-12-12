@@ -18,8 +18,8 @@ export const DEFAULT_INFOS_INTRODUCTION: TextSection = {
   title: "Informations",
   subtitle: "À propos de nous !",
   paragraphs: [
-    "Notre club de tir à l'arc compte une cinquantaine d'archers et archères de tous âges. À noter que nous n'accueillons les plus jeunes qu'à partir de 14 ans.",
-    "Nous pratiquons et enseignons le tir à l'arc.",
+    "Nous pratiquons plusieurs types de tir au sein du club. La plupart d’entre nous participent à des compétitions mais le mot d’ordre de notre association est d’échanger autour de ce sport et de passer un moment agréable et convivial.",
+    "La demande étant forte, envoyez-nous un mail à archerschapelle@gmail.com afin de savoir si une place est disponible pour nous rencontrer et tester notre activité (deux séances d’essai sont possibles) avec nos entraîneurs !",
   ],
 };
 
