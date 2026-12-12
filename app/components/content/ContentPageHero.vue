@@ -68,7 +68,7 @@ const ui = {
   ],
   intro: [
     "mt-6 md:mt-[calc(var(--page-title-size)_*_0.55_+_2.5rem)] md:col-start-4 md:col-span-3 md:row-start-2",
-    "text-lg font-medium leading-relaxed text-primary md:text-xl",
+    "text-lg font-medium text-primary md:text-xl",
   ],
 };
 </script>

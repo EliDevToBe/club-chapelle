@@ -98,7 +98,7 @@ import {
 const ui = {
   editLine: "flex flex-wrap items-baseline gap-x-1 gap-y-1",
   inlineInput:
-    "min-w-[6ch] max-w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-relaxed focus:outline-none focus:border-primary",
+    "min-w-[6ch] max-w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-body focus:outline-none focus:border-primary",
   labelInput: "font-semibold text-highlighted",
   amountInput: "text-primary font-semibold min-w-[8ch]",
   introInput: "w-full bg-transparent text-muted text-base md:text-lg",

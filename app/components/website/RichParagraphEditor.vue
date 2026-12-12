@@ -93,7 +93,7 @@ const ui = {
   base: [
     "px-2.5 py-1.5 sm:px-2.5 text-base",
     "rounded-md ring ring-inset ring-accented focus:ring-2 focus:ring-primary",
-    "[&_p]:leading-relaxed",
+    "[&_p]:leading-body",
   ].join(" "),
   multiLineBase: "min-h-16",
   singleLineBase: "py-0.5 sm:py-0.5",
