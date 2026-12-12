@@ -83,7 +83,7 @@ watch(
     const sortable = useSortable(listEl, items, {
       handle: props.dragHandleSelector,
       animation: 200,
-      filter: `input, textarea, button:not(${props.dragHandleSelector})`,
+      filter: `input, textarea, [contenteditable], button:not(${props.dragHandleSelector})`,
       preventOnFilter: false,
     });
     stopSortable = sortable.stop;

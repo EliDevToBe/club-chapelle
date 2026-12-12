@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   cloneRichParagraph,
   isTextColorPreset,
+  joinRichParagraphs,
   prepareRichParagraph,
+  prepareRichParagraphs,
   richParagraphSchema,
   richTextLinkHrefSchema,
 } from "~~/shared/website/rich-text.schema";
@@ -26,6 +28,7 @@ describe("prepareRichParagraph", () => {
           text: "texte",
           bold: false,
           italic: "yes",
+          underline: "yes",
           highlight: "yes",
           color: "red",
           style: "font-size: 40px",
@@ -39,11 +42,13 @@ describe("prepareRichParagraph", () => {
       prepareRichParagraph([
         { text: "gras ", bold: true },
         { text: "penché ", italic: true },
+        { text: "souligné ", underline: true },
         { text: "orange", highlight: true, color: "primary" },
       ]),
     ).toEqual([
       { text: "gras ", bold: true },
       { text: "penché ", italic: true },
+      { text: "souligné ", underline: true },
       { text: "orange", highlight: true, color: "primary" },
     ]);
   });
@@ -174,5 +179,36 @@ describe("cloneRichParagraph", () => {
 
     clonedRun.text = "changed";
     expect(paragraph[0]?.text).toBe("a");
+  });
+});
+
+describe("prepareRichParagraphs", () => {
+  it("reads a plain string as one paragraph and drops blank ones", () => {
+    expect(prepareRichParagraphs("  Texte  ")).toEqual([[{ text: "Texte" }]]);
+    expect(prepareRichParagraphs(["Un", "   ", [{ text: "Deux" }]])).toEqual([
+      [{ text: "Un" }],
+      [{ text: "Deux" }],
+    ]);
+    expect(prepareRichParagraphs(42)).toEqual([]);
+  });
+});
+
+describe("joinRichParagraphs", () => {
+  it("joins paragraphs with a space and merges matching runs", () => {
+    expect(
+      joinRichParagraphs([
+        [{ text: "ouvert à" }],
+        [{ text: "toutes", underline: true }, { text: " et tous" }],
+        [{ text: "le soir" }],
+      ]),
+    ).toEqual([
+      { text: "ouvert à " },
+      { text: "toutes", underline: true },
+      { text: " et tous le soir" },
+    ]);
+  });
+
+  it("gives an empty paragraph for no input", () => {
+    expect(joinRichParagraphs([])).toEqual([]);
   });
 });

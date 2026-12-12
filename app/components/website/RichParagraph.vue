@@ -1,5 +1,5 @@
 <template>
-  <p><RunNodes /></p>
+  <component :is="tag"><RunNodes /></component>
 </template>
 
 <script setup lang="ts">
@@ -9,6 +9,7 @@ import {
   RICH_TEXT_HIGHLIGHT_CLASS,
   RICH_TEXT_ITALIC_CLASS,
   RICH_TEXT_LINK_CLASS,
+  RICH_TEXT_UNDERLINE_CLASS,
   TEXT_COLOR_PRESET_OPTIONS,
 } from "~/utils/rich-text-styles";
 import type {
@@ -16,9 +17,14 @@ import type {
   RichTextRun,
 } from "~~/shared/website/rich-text.schema";
 
-const props = defineProps<{
-  paragraph: RichParagraph;
-}>();
+const props = withDefaults(
+  defineProps<{
+    paragraph: RichParagraph;
+    /** `span` to render the runs inside a line rather than as a paragraph. */
+    tag?: "p" | "span";
+  }>(),
+  { tag: "p" },
+);
 
 // External sites open in a new tab; site paths and mailto: stay in this one.
 const EXTERNAL_LINK_PATTERN = /^https?:\/\//i;
@@ -40,6 +46,10 @@ const renderRun = (run: RichTextRun): VNode | string => {
 
   if (run.italic) {
     node = h("em", { class: RICH_TEXT_ITALIC_CLASS }, [node]);
+  }
+
+  if (run.underline) {
+    node = h("u", { class: RICH_TEXT_UNDERLINE_CLASS }, [node]);
   }
 
   if (run.bold) {

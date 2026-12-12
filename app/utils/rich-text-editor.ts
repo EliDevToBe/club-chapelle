@@ -1,5 +1,6 @@
 import {
   type Editor,
+  Extension,
   type JSONContent,
   Mark,
   mergeAttributes,
@@ -23,6 +24,7 @@ import {
  */
 
 export const LINK_MARK = "link" as const;
+export const UNDERLINE_MARK = "underline" as const;
 export const HIGHLIGHT_MARK = "highlight" as const;
 export const TEXT_COLOR_MARK = "textColor" as const;
 
@@ -91,6 +93,22 @@ export const TextColorMark = Mark.create({
   },
 });
 
+/**
+ * For single-line fields: Enter adds nothing. Pasted line breaks can still split
+ * the document; `joinRichParagraphs` merges it back when it is read.
+ */
+export const SingleLineKeymap = Extension.create({
+  name: "singleLineKeymap",
+
+  addKeyboardShortcuts() {
+    const ignore = () => {
+      return true;
+    };
+
+    return { Enter: ignore, "Shift-Enter": ignore, "Mod-Enter": ignore };
+  },
+});
+
 /** Same rule as the server, so a link the editor accepts is not refused on save. */
 export const isAllowedLinkHref = (href: unknown): href is string => {
   return richTextLinkHrefSchema.safeParse(href).success;
@@ -133,6 +151,8 @@ const toRun = (node: JSONContent): RichTextRun | null => {
       run.bold = true;
     } else if (mark.type === "italic") {
       run.italic = true;
+    } else if (mark.type === UNDERLINE_MARK) {
+      run.underline = true;
     } else if (mark.type === HIGHLIGHT_MARK) {
       run.highlight = true;
     } else if (
@@ -183,6 +203,10 @@ const toMarks = (run: RichTextRun): NonNullable<JSONContent["marks"]> => {
 
   if (run.italic) {
     marks.push({ type: "italic" });
+  }
+
+  if (run.underline) {
+    marks.push({ type: UNDERLINE_MARK });
   }
 
   if (run.highlight) {

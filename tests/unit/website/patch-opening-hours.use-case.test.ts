@@ -22,11 +22,12 @@ const nextHours = {
   slots: [
     {
       id: "slot-vendredi",
-      label: "le vendredi soir",
-      time_range: "18h à 21h",
-      audience: "ouvert à toutes et tous",
+      title: "le vendredi soir de 18h à 21h",
+      detail: [
+        { text: "ouvert à " },
+        { text: "toutes et tous", underline: true },
+      ],
       highlight: false,
-      highlight_text: "",
     },
   ],
 };
@@ -74,26 +75,13 @@ describe("PatchOpeningHours", () => {
     expect(repo.upsert).not.toHaveBeenCalled();
   });
 
-  it("rejects an empty slot label and does not upsert", async () => {
+  it("rejects an empty slot title and does not upsert", async () => {
     const invalid = cloneOpeningHours(DEFAULT_OPENING_HOURS);
     const firstSlot = invalid.slots[0];
     if (!firstSlot) {
       throw new Error("seed should include at least one slot");
     }
-    firstSlot.label = "   ";
-
-    const patchOpeningHours = new PatchOpeningHours(repo);
-    await expect(patchOpeningHours.patch(invalid)).rejects.toThrow();
-    expect(repo.upsert).not.toHaveBeenCalled();
-  });
-
-  it("rejects an empty slot time_range and does not upsert", async () => {
-    const invalid = cloneOpeningHours(DEFAULT_OPENING_HOURS);
-    const firstSlot = invalid.slots[0];
-    if (!firstSlot) {
-      throw new Error("seed should include at least one slot");
-    }
-    firstSlot.time_range = "";
+    firstSlot.title = "   ";
 
     const patchOpeningHours = new PatchOpeningHours(repo);
     await expect(patchOpeningHours.patch(invalid)).rejects.toThrow();

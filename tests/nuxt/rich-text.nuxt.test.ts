@@ -14,6 +14,7 @@ const formatted: RichParagraphContent = [
   { text: "au club", bold: true, highlight: true, color: "primary" },
   { text: " !" },
   { text: " Vraiment.", italic: true },
+  { text: " Souligné", underline: true },
   { text: " Écrivez-nous", href: "mailto:archerschapelle@gmail.com" },
 ];
 
@@ -90,11 +91,14 @@ describe("RichParagraph", () => {
       props: { paragraph: formatted },
     });
 
-    expect(wrapper.text()).toBe("Bienvenue au club ! Vraiment. Écrivez-nous");
+    expect(wrapper.text()).toBe(
+      "Bienvenue au club ! Vraiment. Souligné Écrivez-nous",
+    );
     expect(wrapper.find("mark > strong > span.text-primary").text()).toBe(
       "au club",
     );
     expect(wrapper.find("em").text()).toBe("Vraiment.");
+    expect(wrapper.find("u.underline").text()).toBe("Souligné");
 
     const mailLink = wrapper.find("a");
     expect(mailLink.attributes("href")).toBe(
@@ -147,5 +151,16 @@ describe("link input", () => {
   it("uses the server rule to accept or refuse a link", () => {
     expect(isAllowedLinkHref("https://www.ffta.fr")).toBe(true);
     expect(isAllowedLinkHref("javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("RichParagraph inline", () => {
+  it("renders the runs in a span when asked", async () => {
+    const wrapper = await mountSuspended(RichParagraph, {
+      props: { paragraph: [{ text: "en ligne" }], tag: "span" },
+    });
+
+    expect(wrapper.element.tagName).toBe("SPAN");
+    expect(wrapper.text()).toBe("en ligne");
   });
 });
