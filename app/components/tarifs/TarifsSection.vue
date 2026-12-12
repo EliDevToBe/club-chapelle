@@ -66,11 +66,16 @@
               />
             </span>
             <template v-else>
-              <span :class="LIST_ITEM_LABEL">{{ item.label }}</span>
-              <span :class="LIST_ITEM_DETAIL">
-                <UIcon name="i-ph-arrow-right-bold" class="text-arc-grey-400" />
-                {{ item.amount }}
-              </span>
+              <div class="flex flex-col gap-1">
+                <span :class="LIST_ITEM_LABEL">{{ item.label }}</span>
+                <span :class="LIST_ITEM_DETAIL">
+                  <UIcon
+                    name="i-ph-arrow-right-bold"
+                    class="text-arc-grey-400"
+                  />
+                  {{ item.amount }}
+                </span>
+              </div>
             </template>
           </EditableChapListItem>
         </template>
