@@ -18,6 +18,15 @@ When requirements are ambiguous, **cite or quote** README and project-spec. Do n
 - **Archer shell**: Revoking access unlinks the user from the Archer record; historical participations remain—do not erase audit history to “clean up” accounts.
 - **Locale**: French for user-facing copy and dates unless explicitly scoped otherwise.
 
+## Branching for side fixes
+
+When you are already working on a feature branch and the user asks for a small side fix or tweak (copy, styling, a one-file fix, a config nudge), commit it **on the current branch**. Do not open a new branch or a separate PR for it: one-line branches end up folded back by hand.
+
+- Give each side fix its own commit with its own conventional message (e.g. `chore: center 404 page`), so it stays readable in the PR history.
+- If a PR is already open for the branch, add a line about the side fix to its description.
+- Open a new branch only when the user asks for one, when the change is unrelated work that needs its own review (anything on the Delegation list below), or when you are on `main` or `develop`. New branches start from `develop`.
+- If you cannot tell whether a fix counts as small, ask instead of branching.
+
 ## Delegation
 
 Spawn a subagent only for merge-worthy or high-risk work: authentication, RBAC, Prisma schema/migrations, participation fee status, new public API routes, or a full phase delivery. Subagents live under [`.cursor/agents/`](.cursor/agents/).
