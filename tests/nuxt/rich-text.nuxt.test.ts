@@ -1,0 +1,151 @@
+import { mountSuspended } from "@nuxt/test-utils/runtime";
+import { describe, expect, it } from "vitest";
+import RichParagraph from "~/components/website/RichParagraph.vue";
+import {
+  isAllowedLinkHref,
+  normaliseLinkInput,
+  richParagraphsToTiptapDoc,
+  tiptapDocToRichParagraphs,
+} from "~/utils/rich-text-editor";
+import type { RichParagraph as RichParagraphContent } from "~~/shared/website/rich-text.schema";
+
+const formatted: RichParagraphContent = [
+  { text: "Bienvenue " },
+  { text: "au club", bold: true, highlight: true, color: "primary" },
+  { text: " !" },
+  { text: " Vraiment.", italic: true },
+  { text: " Écrivez-nous", href: "mailto:archerschapelle@gmail.com" },
+];
+
+describe("rich-text editor conversion", () => {
+  it("round-trips stored paragraphs through an editor document", () => {
+    const paragraphs: RichParagraphContent[] = [
+      formatted,
+      [{ text: "Deuxième", color: "highlighted" }],
+    ];
+
+    expect(
+      tiptapDocToRichParagraphs(richParagraphsToTiptapDoc(paragraphs)),
+    ).toEqual(paragraphs);
+  });
+
+  it("gives an empty line to type into when there is no paragraph", () => {
+    expect(richParagraphsToTiptapDoc([])).toEqual({
+      type: "doc",
+      content: [{ type: "paragraph" }],
+    });
+  });
+
+  it("splits each editor paragraph into its own stored paragraph", () => {
+    expect(
+      tiptapDocToRichParagraphs({
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Un" }] },
+          { type: "paragraph" },
+          { type: "paragraph", content: [{ type: "text", text: "Deux" }] },
+        ],
+      }),
+    ).toEqual([[{ text: "Un" }], [{ text: "Deux" }]]);
+  });
+
+  it("drops nodes and marks the stored format does not support", () => {
+    expect(
+      tiptapDocToRichParagraphs({
+        type: "doc",
+        content: [
+          { type: "horizontalRule" },
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "code",
+                marks: [{ type: "code" }, { type: "strike" }],
+              },
+              {
+                type: "text",
+                text: " rouge",
+                marks: [{ type: "textColor", attrs: { color: "#ff0000" } }],
+              },
+              {
+                type: "text",
+                text: " piège",
+                marks: [
+                  { type: "link", attrs: { href: "javascript:alert(1)" } },
+                ],
+              },
+              { type: "hardBreak" },
+            ],
+          },
+        ],
+      }),
+    ).toEqual([[{ text: "code" }, { text: " rouge" }, { text: " piège" }]]);
+  });
+});
+
+describe("RichParagraph", () => {
+  it("renders formatting as semantic markup", async () => {
+    const wrapper = await mountSuspended(RichParagraph, {
+      props: { paragraph: formatted },
+    });
+
+    expect(wrapper.text()).toBe("Bienvenue au club ! Vraiment. Écrivez-nous");
+    expect(wrapper.find("mark > strong > span.text-primary").text()).toBe(
+      "au club",
+    );
+    expect(wrapper.find("em").text()).toBe("Vraiment.");
+
+    const mailLink = wrapper.find("a");
+    expect(mailLink.attributes("href")).toBe(
+      "mailto:archerschapelle@gmail.com",
+    );
+    expect(mailLink.attributes("target")).toBeUndefined();
+  });
+
+  it("opens external links in a new tab and site paths in place", async () => {
+    const wrapper = await mountSuspended(RichParagraph, {
+      props: {
+        paragraph: [
+          { text: "FFTA", href: "https://www.ffta.fr" },
+          { text: " concours", href: "/contests" },
+        ],
+      },
+    });
+    const [external, internal] = wrapper.findAll("a");
+
+    expect(external?.attributes("target")).toBe("_blank");
+    expect(external?.attributes("rel")).toBe("noopener noreferrer");
+    expect(internal?.attributes("href")).toBe("/contests");
+    expect(internal?.attributes("target")).toBeUndefined();
+  });
+
+  it("escapes text instead of rendering it as HTML", async () => {
+    const wrapper = await mountSuspended(RichParagraph, {
+      props: {
+        paragraph: [{ text: '<img src="x" onerror="alert(1)">' }],
+      },
+    });
+
+    expect(wrapper.find("img").exists()).toBe(false);
+    expect(wrapper.text()).toBe('<img src="x" onerror="alert(1)">');
+  });
+});
+
+describe("link input", () => {
+  it.each([
+    ["  archerschapelle@gmail.com ", "mailto:archerschapelle@gmail.com"],
+    ["www.ffta.fr", "https://www.ffta.fr"],
+    ["ffta.fr/competitions", "https://ffta.fr/competitions"],
+    ["https://www.ffta.fr", "https://www.ffta.fr"],
+    ["/contests", "/contests"],
+    ["javascript:alert(1)", "javascript:alert(1)"],
+  ])("completes %j as %j", (input, expected) => {
+    expect(normaliseLinkInput(input)).toBe(expected);
+  });
+
+  it("uses the server rule to accept or refuse a link", () => {
+    expect(isAllowedLinkHref("https://www.ffta.fr")).toBe(true);
+    expect(isAllowedLinkHref("javascript:alert(1)")).toBe(false);
+  });
+});
