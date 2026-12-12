@@ -4,8 +4,8 @@ import {
   asTrimmedString,
 } from "~~/shared/utils/base-string.helper";
 import {
-  cloneRichParagraph,
-  prepareRichParagraph,
+  cloneRichParagraphs,
+  prepareRichParagraphs,
   type RichParagraph,
   richParagraphSchema,
 } from "~~/shared/website/rich-text.schema";
@@ -35,17 +35,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
 };
 
 const prepareParagraphs = (raw: unknown): RichParagraph[] => {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-
-  return raw
-    .map((paragraph) => {
-      return prepareRichParagraph(paragraph);
-    })
-    .filter((paragraph) => {
-      return paragraph.length > 0;
-    });
+  return Array.isArray(raw) ? prepareRichParagraphs(raw) : [];
 };
 
 const prepareTextSectionRecord = (
@@ -66,9 +56,7 @@ export const cloneTextSection = (value: TextSection): TextSection => {
   return {
     title: value.title,
     subtitle: value.subtitle,
-    paragraphs: value.paragraphs.map((paragraph) => {
-      return cloneRichParagraph(paragraph);
-    }),
+    paragraphs: cloneRichParagraphs(value.paragraphs),
   };
 };
 

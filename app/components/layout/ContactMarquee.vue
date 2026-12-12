@@ -22,7 +22,7 @@ const ui = {
     root: "[--duration:40s] [--gap:--spacing(6)]",
     // Nuxt UI stretches each strip to `w-full` + `justify-around`, which spreads the words apart on
     // wide viewports. Keep strips at their natural width so the gap stays fixed and more words show.
-    content: "w-max motion-reduce:[animation-play-state:paused]",
+    content: "w-max motion-reduce:[animation-play-state:paused] h-9",
   },
   word: [
     "font-serif font-normal uppercase leading-none text-[2.75rem]",

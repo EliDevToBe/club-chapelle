@@ -3,22 +3,35 @@ import {
   asNonEmptyString,
   asTrimmedString,
 } from "~~/shared/utils/base-string.helper";
+import {
+  cloneRichParagraph,
+  cloneRichParagraphs,
+  prepareRichParagraph,
+  prepareRichParagraphs,
+  type RichParagraph,
+  type RichTextRun,
+  richParagraphSchema,
+  richTextRunSchema,
+} from "~~/shared/website/rich-text.schema";
 
 export type OpeningHoursSlot = {
   id: string;
-  label: string;
-  time_range: string;
-  audience: string;
+  /** Day and hours, e.g. "le lundi soir de 19h30 à minuit". */
+  title: string;
+  /** One rich-text line under the title; may be empty. */
+  detail: RichParagraph;
+  /** Shows the title in the accent colour. */
   highlight: boolean;
-  highlight_text: string;
 };
 
 export type OpeningHours = {
   title: string;
   subtitle: string;
-  intro: string;
+  /** Rich-text paragraphs above the slots; may be empty. */
+  intro: RichParagraph[];
   slots: OpeningHoursSlot[];
-  epilogue: string;
+  /** Rich-text paragraphs below the slots; may be empty. */
+  epilogue: RichParagraph[];
 };
 
 export const OPENING_HOURS_FIELD_KEYS = [
@@ -31,23 +44,61 @@ export const OPENING_HOURS_FIELD_KEYS = [
 
 export const openingHoursSlotSchema = z.object({
   id: z.string().min(1),
-  label: z.string().min(1, "Le jour du créneau est requis"),
-  time_range: z.string().min(1, "Les horaires sont requis"),
-  audience: z.string(),
+  title: z.string().min(1, "Le titre du créneau est requis"),
+  detail: z.array(richTextRunSchema),
   highlight: z.boolean(),
-  highlight_text: z.string(),
 });
 
 export const openingHoursSchema = z.object({
   title: z.string().min(1, "Le titre est requis"),
   subtitle: z.string(),
-  intro: z.string(),
+  intro: z.array(richParagraphSchema),
   slots: z.array(openingHoursSlotSchema),
-  epilogue: z.string(),
+  epilogue: z.array(richParagraphSchema),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null;
+};
+
+/**
+ * Slots used to store the day (`label`) and the hours (`time_range`) apart,
+ * shown as "{label} de {time_range}".
+ */
+const prepareSlotTitle = (record: Record<string, unknown>): string => {
+  if (typeof record.title === "string") {
+    return asTrimmedString(record.title);
+  }
+
+  return [asTrimmedString(record.label), asTrimmedString(record.time_range)]
+    .filter((part) => {
+      return part.length > 0;
+    })
+    .join(" de ");
+};
+
+/**
+ * Slots used to store the audience and, for a highlighted slot, an underlined
+ * text shown before it (`highlight_text`), as plain strings.
+ */
+const prepareSlotDetail = (record: Record<string, unknown>): RichParagraph => {
+  if (record.detail !== undefined) {
+    return prepareRichParagraph(record.detail);
+  }
+
+  const runs: RichTextRun[] = [];
+  const highlightText = asTrimmedString(record.highlight_text);
+  const audience = asTrimmedString(record.audience);
+
+  if (record.highlight === true && highlightText.length > 0) {
+    runs.push({ text: highlightText, underline: true, color: "highlighted" });
+  }
+
+  if (audience.length > 0) {
+    runs.push({ text: runs.length > 0 ? ` ${audience}` : audience });
+  }
+
+  return prepareRichParagraph(runs);
 };
 
 const prepareOpeningHoursSlot = (
@@ -58,12 +109,28 @@ const prepareOpeningHoursSlot = (
 
   return {
     id: asNonEmptyString(record.id) ?? `opening-hours-slot-${index}`,
-    label: asTrimmedString(record.label),
-    time_range: asTrimmedString(record.time_range),
-    audience: asTrimmedString(record.audience),
+    title: prepareSlotTitle(record),
+    detail: prepareSlotDetail(record),
     highlight: record.highlight === true,
-    highlight_text: asTrimmedString(record.highlight_text),
   };
+};
+
+/**
+ * Intro and epilogue were plain strings before rich text, and a blank string
+ * then showed the seed text: keep that for legacy values. A stored paragraph
+ * list is the Admin's choice and is kept even when empty.
+ */
+const resolveRichBlock = (
+  raw: unknown,
+  seed: RichParagraph[],
+): RichParagraph[] => {
+  if (Array.isArray(raw)) {
+    return prepareRichParagraphs(raw);
+  }
+
+  const prepared = prepareRichParagraphs(raw);
+
+  return prepared.length > 0 ? prepared : seed;
 };
 
 const prepareOpeningHoursRecord = (
@@ -74,8 +141,8 @@ const prepareOpeningHoursRecord = (
   return {
     title: asTrimmedString(record.title),
     subtitle: asTrimmedString(record.subtitle),
-    intro: asTrimmedString(record.intro),
-    epilogue: asTrimmedString(record.epilogue),
+    intro: prepareRichParagraphs(record.intro),
+    epilogue: prepareRichParagraphs(record.epilogue),
     slots: Array.isArray(slotsRaw)
       ? slotsRaw.map((slot, index) => {
           return prepareOpeningHoursSlot(slot, index);
@@ -92,10 +159,10 @@ export const cloneOpeningHours = (value: OpeningHours): OpeningHours => {
   return {
     title: value.title,
     subtitle: value.subtitle,
-    intro: value.intro,
-    epilogue: value.epilogue,
+    intro: cloneRichParagraphs(value.intro),
+    epilogue: cloneRichParagraphs(value.epilogue),
     slots: value.slots.map((slot) => {
-      return { ...slot };
+      return { ...slot, detail: cloneRichParagraph(slot.detail) };
     }),
   };
 };
@@ -115,8 +182,8 @@ export const normaliseOpeningHours = (
       typeof raw.subtitle === "string"
         ? asTrimmedString(raw.subtitle)
         : seed.subtitle,
-    intro: asNonEmptyString(raw.intro) ?? seed.intro,
-    epilogue: asNonEmptyString(raw.epilogue) ?? seed.epilogue,
+    intro: resolveRichBlock(raw.intro, seed.intro),
+    epilogue: resolveRichBlock(raw.epilogue, seed.epilogue),
     slots: Array.isArray(slotsRaw)
       ? slotsRaw.map((slot, index) => {
           return prepareOpeningHoursSlot(slot, index);

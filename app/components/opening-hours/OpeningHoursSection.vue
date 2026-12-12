@@ -15,17 +15,23 @@
     @save="saveEdit"
   >
     <ContentTextWrapper>
+      <EditableRichParagraphs
+        v-model="formState.intro"
+        :is-editing="isEditing"
+        :view-paragraphs="openingHours.intro"
+        :disabled="isSaving"
+        :placeholder="ui.copy.introPlaceholder"
+        :aria-label="ui.copy.introAria"
+        has-reversed-color
+      />
+
       <StructuredListBody
-        v-model:intro="formState.intro"
         v-model:items="formState.slots"
         :is-editing="isEditing"
         :is-saving="isSaving"
-        :view-intro="openingHours.intro"
         :view-items="openingHours.slots"
-        :intro-placeholder="ui.copy.introPlaceholder"
         :add-label="ui.copy.addSlot"
         @add="addSlot"
-        :has-reversed-color="isEditing"
       >
         <template #item="{ item: slot, index: slotIndex }">
           <EditableChapListItem
@@ -36,59 +42,34 @@
             :bullet="false"
             @remove="removeSlot(slotIndex)"
           >
-            <span v-if="isEditing" :class="ui.editLine">
+            <template v-if="isEditing">
               <input
-                v-model="slot.label"
+                v-model="slot.title"
                 type="text"
-                :class="[ui.inlineInput, ui.scheduleInput, scheduleClass(slot)]"
+                :class="[LIST_ITEM_LABEL, ui.titleInput, titleClass(slot)]"
                 :disabled="isSaving"
-                :aria-label="ui.copy.labelAria"
-                :placeholder="ui.copy.labelPlaceholder"
+                :aria-label="`${ui.copy.titleAria} ${slotIndex + 1}`"
+                :placeholder="ui.copy.titlePlaceholder"
               />
-              <span :class="scheduleClass(slot)">de</span>
-              <input
-                v-model="slot.time_range"
-                type="text"
-                :class="[ui.inlineInput, ui.scheduleInput, scheduleClass(slot)]"
-                :disabled="isSaving"
-                :aria-label="ui.copy.timeAria"
-                :placeholder="ui.copy.timePlaceholder"
-              />
-              <span :class="scheduleClass(slot)">:</span>
-              <input
-                v-if="slot.highlight"
-                v-model="slot.highlight_text"
-                type="text"
-                :class="[ui.inlineInput, ui.highlightInput]"
-                :disabled="isSaving"
-                :aria-label="ui.copy.highlightAria"
-                :placeholder="ui.copy.highlightPlaceholder"
-              />
-              <input
-                v-model="slot.audience"
-                type="text"
-                :class="[ui.inlineInput, ui.audienceInput]"
-                :disabled="isSaving"
-                :aria-label="ui.copy.audienceAria"
-                :placeholder="ui.copy.audiencePlaceholder"
-              />
-            </span>
-            <template v-else>
-              <span :class="[LIST_ITEM_LABEL, scheduleClass(slot)]">
-                {{ slot.label }} de {{ slot.time_range }}
+              <span :class="[LIST_ITEM_DETAIL, ui.detailEditLine]">
+                <UIcon :name="ui.detailIcon" :class="ui.detailIconClass" />
+                <RichParagraphEditor
+                  :model-value="toEditorParagraphs(slot.detail)"
+                  single-line
+                  :disabled="isSaving"
+                  :aria-label="`${ui.copy.detailAria} ${slotIndex + 1}`"
+                  :placeholder="ui.copy.detailPlaceholder"
+                  @update:model-value="slot.detail = $event[0] ?? []"
+                />
               </span>
-              <span
-                v-if="(slot.highlight && slot.highlight_text) || slot.audience"
-                :class="LIST_ITEM_DETAIL"
-              >
-                <UIcon name="i-ph-arrow-right-bold" class="text-arc-grey-400" />
-                <template v-if="slot.highlight && slot.highlight_text">
-                  <span :class="ui.highlightText">
-                    {{ slot.highlight_text }}
-                  </span>
-                  {{ " " }}
-                </template>
-                <span v-if="slot.audience">{{ slot.audience }}</span>
+            </template>
+            <template v-else>
+              <span :class="[LIST_ITEM_LABEL, titleClass(slot)]">
+                {{ slot.title }}
+              </span>
+              <span v-if="slot.detail.length > 0" :class="LIST_ITEM_DETAIL">
+                <UIcon :name="ui.detailIcon" :class="ui.detailIconClass" />
+                <RichParagraph tag="span" :paragraph="slot.detail" />
               </span>
             </template>
 
@@ -97,33 +78,23 @@
                 v-model="slot.highlight"
                 size="sm"
                 :disabled="isSaving"
-                :label="ui.copy.initiation"
+                :label="ui.copy.highlight"
+                :ui="{ root: 'flex-col gap-1 items-center' }"
               />
             </template>
           </EditableChapListItem>
         </template>
-
-        <template #footer>
-          <UTextarea
-            v-if="isEditing"
-            v-model="formState.epilogue"
-            :rows="3"
-            :class="ui.epilogueInput"
-            :disabled="isSaving"
-            :placeholder="ui.copy.epiloguePlaceholder"
-            autoresize
-            :ui="{
-              base: [
-                'text-muted text-base!',
-                isEditing ? 'bg-arc-grey-200!' : '',
-              ],
-            }"
-          />
-          <p v-else-if="openingHours.epilogue">
-            {{ openingHours.epilogue }}
-          </p>
-        </template>
       </StructuredListBody>
+
+      <EditableRichParagraphs
+        v-model="formState.epilogue"
+        :is-editing="isEditing"
+        :view-paragraphs="openingHours.epilogue"
+        :disabled="isSaving"
+        :placeholder="ui.copy.epiloguePlaceholder"
+        :aria-label="ui.copy.epilogueAria"
+        has-reversed-color
+      />
     </ContentTextWrapper>
   </EditableChapSection>
 </template>
@@ -133,6 +104,8 @@ import ContentTextWrapper from "~/components/layout/ContentTextWrapper.vue";
 import EditableChapListItem from "~/components/ui/EditableChapListItem.vue";
 import EditableChapSection from "~/components/ui/EditableChapSection.vue";
 import { LIST_ITEM_DETAIL, LIST_ITEM_LABEL } from "~/components/ui/style";
+import EditableRichParagraphs from "~/components/website/EditableRichParagraphs.vue";
+import RichParagraph from "~/components/website/RichParagraph.vue";
 import StructuredListBody from "~/components/website/StructuredListBody.vue";
 import { useChapToast } from "~/composables/useChapToasts";
 import { useOpeningHours } from "~/composables/useOpeningHours";
@@ -143,32 +116,33 @@ import {
   type OpeningHoursSlot,
   parseOpeningHours,
 } from "~~/shared/website/opening-hours.schema";
+import type { RichParagraph as RichParagraphContent } from "~~/shared/website/rich-text.schema";
+
+// The TipTap editor is only downloaded once an Admin starts editing.
+const RichParagraphEditor = defineAsyncComponent(() => {
+  return import("~/components/website/RichParagraphEditor.vue");
+});
 
 const ui = computed(() => {
   return {
-    highlightText: "text-highlighted font-semibold underline",
-    editLine: "flex flex-wrap items-baseline gap-x-1 gap-y-1",
-    inlineInput:
-      "min-w-[6ch] max-w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-relaxed focus:outline-none focus:border-primary",
-    scheduleInput: "font-semibold text-highlighted",
-    highlightInput: "text-highlighted font-semibold underline min-w-[12ch]",
-    audienceInput: "text-muted min-w-[12ch] flex-1",
-    epilogueInput: "w-full text-muted text-base md:text-lg bg-transparent",
+    titleInput:
+      "w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-relaxed focus:outline-none focus:border-primary",
+    detailEditLine: "mt-1",
+    detailIcon: "i-ph-arrow-right-bold",
+    detailIconClass: "shrink-0 text-arc-grey-400",
     copy: {
       editAria: "Modifier les créneaux",
       reorderAria: "Réordonner le créneau",
       removeAria: "Supprimer le créneau",
-      labelAria: "Libellé",
-      timeAria: "Horaires",
-      highlightAria: "Texte mis en avant",
-      audienceAria: "Public",
-      labelPlaceholder: "le lundi soir",
-      timePlaceholder: "19h30 à minuit",
-      highlightPlaceholder: "dédié à l'initiation",
-      audiencePlaceholder: "ouvert à toutes et tous",
+      titleAria: "Titre du créneau",
+      titlePlaceholder: "le lundi soir de 19h30 à minuit",
+      detailAria: "Détail du créneau",
+      detailPlaceholder: "ouvert à toutes et tous",
       introPlaceholder: "Introduction des créneaux",
+      introAria: "Introduction des créneaux",
       epiloguePlaceholder: "Texte sous la liste",
-      initiation: "Initiation",
+      epilogueAria: "Texte sous la liste des créneaux",
+      highlight: "Mise en avant",
       addSlot: "Ajouter un créneau",
     },
   };
@@ -183,12 +157,12 @@ const isEditing = defineModel<boolean>("isEditing", { default: false });
 const formState = reactive<OpeningHours>({
   title: "",
   subtitle: "",
-  intro: "",
-  epilogue: "",
+  intro: [],
+  epilogue: [],
   slots: [],
 });
 
-const scheduleClass = (slot: OpeningHoursSlot): string | undefined => {
+const titleClass = (slot: OpeningHoursSlot): string | undefined => {
   if (slot.highlight) {
     return "text-primary";
   }
@@ -218,12 +192,17 @@ const cancelEdit = (): void => {
 const createEmptyOpeningHoursSlot = (): OpeningHoursSlot => {
   return {
     id: crypto.randomUUID(),
-    label: "",
-    time_range: "",
-    audience: "",
+    title: "",
+    detail: [],
     highlight: false,
-    highlight_text: "",
   };
+};
+
+// The editor works on a list of paragraphs; a slot detail is a single line.
+const toEditorParagraphs = (
+  detail: RichParagraphContent,
+): RichParagraphContent[] => {
+  return detail.length > 0 ? [detail] : [];
 };
 
 const addSlot = (): void => {
