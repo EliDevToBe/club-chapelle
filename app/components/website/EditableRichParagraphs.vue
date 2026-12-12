@@ -5,6 +5,7 @@
     :disabled="disabled"
     :placeholder="placeholder"
     :aria-label="ariaLabel"
+    :has-reversed-color="hasReversedColor"
   />
   <template v-else>
     <RichParagraph
@@ -30,6 +31,8 @@ defineProps<{
   disabled?: boolean;
   placeholder?: string;
   ariaLabel?: string;
+  /** Darker editing surface, for blocks placed in a light box. */
+  hasReversedColor?: boolean;
 }>();
 
 const paragraphs = defineModel<RichParagraphContent[]>({ required: true });

@@ -22,6 +22,7 @@
         :disabled="isSaving"
         :placeholder="ui.copy.introPlaceholder"
         :aria-label="ui.copy.introAria"
+        has-reversed-color
       />
 
       <StructuredListBody
@@ -116,6 +117,7 @@
         :disabled="isSaving"
         :placeholder="ui.copy.epiloguePlaceholder"
         :aria-label="ui.copy.epilogueAria"
+        has-reversed-color
       />
     </ContentTextWrapper>
   </EditableChapSection>

@@ -14,7 +14,10 @@
     :editable="!disabled"
     :placeholder="placeholder"
     :aria-label="ariaLabel"
-    :ui="{ root: ui.root, base: ui.base }"
+    :ui="{
+      root: ui.root,
+      base: [ui.base, hasReversedColor ? ui.reversedBase : ''],
+    }"
   >
     <UEditorToolbar :editor="editor" :items="toolbarItems" layout="bubble">
       <template #link>
@@ -50,6 +53,8 @@ const props = defineProps<{
   disabled?: boolean;
   placeholder?: string;
   ariaLabel?: string;
+  /** Darker editing surface, for editors placed in a light box. */
+  hasReversedColor?: boolean;
 }>();
 
 /**
@@ -72,6 +77,7 @@ const ui = {
     "rounded-md ring ring-inset ring-accented focus:ring-2 focus:ring-primary",
     "[&_p]:leading-relaxed",
   ].join(" "),
+  reversedBase: "bg-arc-grey-200",
   copy: {
     bold: "Gras",
     italic: "Italique",
