@@ -14,7 +14,14 @@
     :editable="!disabled"
     :placeholder="placeholder"
     :aria-label="ariaLabel"
-    :ui="{ root: ui.root, base: ui.base }"
+    :ui="{
+      root: ui.root,
+      base: [
+        ui.base,
+        singleLine ? ui.singleLineBase : ui.multiLineBase,
+        hasReversedColor ? ui.reversedBase : '',
+      ],
+    }"
   >
     <UEditorToolbar :editor="editor" :items="toolbarItems" layout="bubble">
       <template #link>
@@ -33,15 +40,19 @@ import {
   isAllowedLinkHref,
   richParagraphsToTiptapDoc,
   richTextToolbarHandlers,
+  SingleLineKeymap,
   TEXT_COLOR_MARK,
   TextColorMark,
   tiptapDocToRichParagraphs,
+  UNDERLINE_MARK,
 } from "~/utils/rich-text-editor";
 import {
   RICH_TEXT_LINK_CLASS,
+  RICH_TEXT_UNDERLINE_CLASS,
   TEXT_COLOR_PRESET_OPTIONS,
 } from "~/utils/rich-text-styles";
 import {
+  joinRichParagraphs,
   type RichParagraph,
   TEXT_COLOR_PRESETS,
 } from "~~/shared/website/rich-text.schema";
@@ -50,11 +61,16 @@ const props = defineProps<{
   disabled?: boolean;
   placeholder?: string;
   ariaLabel?: string;
+  /** Darker editing surface, for editors placed in a light box. */
+  hasReversedColor?: boolean;
+  /** One line only: Enter adds nothing and the content stays one paragraph. */
+  singleLine?: boolean;
 }>();
 
 /**
  * Stored paragraphs for this row. Usually one; pressing Enter splits it, and the
- * extra paragraphs become their own rows on the next edit.
+ * extra paragraphs become their own rows on the next edit. With `singleLine`, at
+ * most one.
  */
 const paragraphs = defineModel<RichParagraph[]>({ required: true });
 
@@ -62,19 +78,30 @@ const paragraphs = defineModel<RichParagraph[]>({ required: true });
 const doc = ref<JSONContent>(richParagraphsToTiptapDoc(paragraphs.value));
 
 watch(doc, (nextDoc) => {
-  paragraphs.value = tiptapDocToRichParagraphs(nextDoc);
+  const nextParagraphs = tiptapDocToRichParagraphs(nextDoc);
+
+  if (!props.singleLine || nextParagraphs.length <= 1) {
+    paragraphs.value = nextParagraphs;
+    return;
+  }
+
+  paragraphs.value = [joinRichParagraphs(nextParagraphs)];
 });
 
 const ui = {
   root: "w-full min-w-0",
   base: [
-    "min-h-16 px-2.5 py-1.5 sm:px-2.5 text-base",
+    "px-2.5 py-1.5 sm:px-2.5 text-base",
     "rounded-md ring ring-inset ring-accented focus:ring-2 focus:ring-primary",
     "[&_p]:leading-relaxed",
   ].join(" "),
+  multiLineBase: "min-h-16",
+  singleLineBase: "py-0.5 sm:py-0.5",
+  reversedBase: "bg-arc-grey-200",
   copy: {
     bold: "Gras",
     italic: "Italique",
+    underline: "Souligné",
     highlight: "Surligner",
     color: "Couleur du texte",
     defaultColor: "Couleur par défaut",
@@ -82,8 +109,9 @@ const ui = {
 };
 
 /**
- * Only paragraphs, text, bold, italic and links stay on: anything else typed or
- * pasted would be dropped on save anyway, so the editor should not offer it.
+ * Only paragraphs, text, bold, italic, underline and links stay on: anything
+ * else typed or pasted would be dropped on save anyway, so the editor should
+ * not offer it.
  * Links only accept the forms the server allows, and are never created from
  * typed or pasted URLs: an Admin adds them with the toolbar.
  */
@@ -115,10 +143,14 @@ const starterKit = {
   orderedList: false,
   strike: false,
   trailingNode: false,
-  underline: false,
+  underline: {
+    HTMLAttributes: { class: RICH_TEXT_UNDERLINE_CLASS },
+  },
 } as const;
 
-const extensions = [HighlightMark, TextColorMark];
+const extensions = props.singleLine
+  ? [HighlightMark, TextColorMark, SingleLineKeymap]
+  : [HighlightMark, TextColorMark];
 
 const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
   [
@@ -135,6 +167,13 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
       icon: "i-ph-text-italic-bold",
       "aria-label": ui.copy.italic,
       tooltip: { text: ui.copy.italic },
+    },
+    {
+      kind: "mark",
+      mark: UNDERLINE_MARK,
+      icon: "i-ph-text-underline-bold",
+      "aria-label": ui.copy.underline,
+      tooltip: { text: ui.copy.underline },
     },
     { slot: "link" },
     {

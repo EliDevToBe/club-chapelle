@@ -31,7 +31,7 @@ import { useAuthUser } from "~/composables/useAuthUser";
 const error = useError();
 
 const ui = {
-  body: "flex min-h-[50dvh] flex-col justify-center gap-4",
+  body: "flex min-h-[50dvh] flex-col items-center justify-center gap-4 text-center",
   code: "font-serif font-light leading-none text-primary-500 text-[clamp(6rem,20vw,13rem)]",
   subLine: "text-lg text-muted",
   status: "text-sm text-dimmed",

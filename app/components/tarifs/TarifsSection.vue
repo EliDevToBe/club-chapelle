@@ -15,14 +15,25 @@
     @save="saveEdit"
   >
     <ContentTextWrapper>
+      <UTextarea
+        v-if="isEditing"
+        v-model="formState.intro"
+        :rows="2"
+        :class="ui.introInput"
+        :disabled="isSaving"
+        :placeholder="ui.copy.introPlaceholder"
+        autoresize
+        :ui="{ base: 'text-muted text-base!' }"
+      />
+      <p v-else-if="tarifs.intro">
+        {{ tarifs.intro }}
+      </p>
+
       <StructuredListBody
-        v-model:intro="formState.intro"
         v-model:items="formState.items"
         :is-editing="isEditing"
         :is-saving="isSaving"
-        :view-intro="tarifs.intro"
         :view-items="tarifs.items"
-        :intro-placeholder="ui.copy.introPlaceholder"
         :add-label="ui.copy.addItem"
         @add="addItem"
       >
@@ -90,6 +101,7 @@ const ui = {
     "min-w-[6ch] max-w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-relaxed focus:outline-none focus:border-primary",
   labelInput: "font-semibold text-highlighted",
   amountInput: "text-primary font-semibold min-w-[8ch]",
+  introInput: "w-full bg-transparent text-muted text-base md:text-lg",
   copy: {
     editAria: "Modifier les tarifs",
     reorderItemAria: "Réordonner le tarif",

@@ -18,6 +18,7 @@ export type RichTextRun = {
   text: string;
   bold?: boolean;
   italic?: boolean;
+  underline?: boolean;
   highlight?: boolean;
   color?: TextColorPreset;
   /** Link target: absolute http(s) URL, `mailto:` address, or site path. */
@@ -47,6 +48,7 @@ export const richTextRunSchema = z.object({
   text: z.string().min(1),
   bold: z.boolean().optional(),
   italic: z.boolean().optional(),
+  underline: z.boolean().optional(),
   highlight: z.boolean().optional(),
   color: z.enum(TEXT_COLOR_PRESETS).optional(),
   href: richTextLinkHrefSchema.optional(),
@@ -78,6 +80,10 @@ const prepareRun = (raw: unknown): RichTextRun => {
     run.italic = true;
   }
 
+  if (record.underline === true) {
+    run.underline = true;
+  }
+
   if (record.highlight === true) {
     run.highlight = true;
   }
@@ -97,6 +103,7 @@ const hasSameFormatting = (left: RichTextRun, right: RichTextRun): boolean => {
   return (
     left.bold === right.bold &&
     left.italic === right.italic &&
+    left.underline === right.underline &&
     left.highlight === right.highlight &&
     left.color === right.color &&
     left.href === right.href
@@ -177,8 +184,50 @@ export const prepareRichParagraph = (raw: unknown): RichParagraph => {
   return trimParagraphEdges(mergeAdjacentRuns(runs));
 };
 
+/**
+ * Normalises a stored or submitted block of paragraphs and drops blank ones. A
+ * plain string (the pre-rich-text format) becomes one unformatted paragraph.
+ */
+export const prepareRichParagraphs = (raw: unknown): RichParagraph[] => {
+  const paragraphs = typeof raw === "string" ? [raw] : raw;
+
+  if (!Array.isArray(paragraphs)) {
+    return [];
+  }
+
+  return paragraphs
+    .map((paragraph) => {
+      return prepareRichParagraph(paragraph);
+    })
+    .filter((paragraph) => {
+      return paragraph.length > 0;
+    });
+};
+
+/**
+ * Joins paragraphs into one, with a space between them: for single-line fields,
+ * where a pasted line break must not split the content.
+ */
+export const joinRichParagraphs = (
+  paragraphs: RichParagraph[],
+): RichParagraph => {
+  const runs = paragraphs.flatMap((paragraph, index) => {
+    return index === 0 ? paragraph : [{ text: " " }, ...paragraph];
+  });
+
+  return prepareRichParagraph(runs);
+};
+
 export const cloneRichParagraph = (paragraph: RichParagraph): RichParagraph => {
   return paragraph.map((run) => {
     return { ...run };
+  });
+};
+
+export const cloneRichParagraphs = (
+  paragraphs: RichParagraph[],
+): RichParagraph[] => {
+  return paragraphs.map((paragraph) => {
+    return cloneRichParagraph(paragraph);
   });
 };

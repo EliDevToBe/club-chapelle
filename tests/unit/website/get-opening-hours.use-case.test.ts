@@ -29,7 +29,7 @@ describe("GetOpeningHours", () => {
     );
   });
 
-  it("merges stored settings with seed defaults", async () => {
+  it("merges stored settings with seed defaults, reading a legacy string intro", async () => {
     repo.findByKey = vi.fn().mockResolvedValue({
       key: WEBSITE_CONFIG_KEYS.openingHours,
       settings: {
@@ -45,7 +45,7 @@ describe("GetOpeningHours", () => {
     );
     await expect(getOpeningHoursHandler.get()).resolves.toEqual({
       ...DEFAULT_OPENING_HOURS,
-      intro: "Horaires mis à jour",
+      intro: [[{ text: "Horaires mis à jour" }]],
     });
   });
 });
