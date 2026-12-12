@@ -12,9 +12,9 @@ export const RICH_TEXT_BOLD_CLASS = "font-bold";
 
 export const RICH_TEXT_ITALIC_CLASS = "italic";
 
-/** Always underlined so links are not told apart by colour alone. */
+/** Underlined on hover, and on keyboard focus so tabbing shows the same cue. */
 export const RICH_TEXT_LINK_CLASS =
-  "text-primary underline underline-offset-4 decoration-1 hover:text-primary-800";
+  "text-primary underline-offset-4 decoration-1.5 hover:underline hover:text-primary-800 focus-visible:underline font-bold";
 
 export const TEXT_COLOR_PRESET_OPTIONS: Record<
   TextColorPreset,
