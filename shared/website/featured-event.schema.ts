@@ -3,6 +3,10 @@ import {
   asNonEmptyString,
   asTrimmedString,
 } from "~~/shared/utils/base-string.helper";
+import {
+  absoluteHttpUrlSchema,
+  siteRelativePathSchema,
+} from "~~/shared/website/link-url.schema";
 
 export type FeaturedEvent = {
   enabled: boolean;
@@ -24,18 +28,6 @@ export const FEATURED_EVENT_FIELD_KEYS = [
   "cta_url",
 ] as const satisfies ReadonlyArray<keyof FeaturedEvent>;
 
-// Matches exactly the URL scheme names "http" or "https" (without the colon).
-const HTTP_PROTOCOL_PATTERN = /^https?$/;
-
-// Matches an absolute http(s) URL written out with "://" and a host (any case).
-// `z.url` alone also accepts forms like "https:host" that links treat as site paths.
-const ABSOLUTE_HTTP_URL_PATTERN = /^https?:\/\/[^/\\\s]/i;
-
-// Matches a site-relative path: a single leading "/" not followed by "/" or "\"
-// (both would make it protocol-relative in browsers), with no whitespace or
-// backslashes anywhere.
-const SITE_RELATIVE_PATH_PATTERN = /^\/(?![/\\])[^\s\\]*$/;
-
 const IMAGE_URL_ERROR =
   "L'URL de l'image doit commencer par https:// ou http://";
 
@@ -53,9 +45,7 @@ const CTA_URL_ERROR =
 export const featuredEventImageUrlSchema = z.union(
   [
     z.literal("", { error: IMAGE_URL_ERROR }),
-    z
-      .url({ protocol: HTTP_PROTOCOL_PATTERN, error: IMAGE_URL_ERROR })
-      .regex(ABSOLUTE_HTTP_URL_PATTERN, { error: IMAGE_URL_ERROR }),
+    absoluteHttpUrlSchema(IMAGE_URL_ERROR),
   ],
   { error: IMAGE_URL_ERROR },
 );
@@ -63,10 +53,8 @@ export const featuredEventImageUrlSchema = z.union(
 export const featuredEventCtaUrlSchema = z.union(
   [
     z.literal("", { error: CTA_URL_ERROR }),
-    z
-      .url({ protocol: HTTP_PROTOCOL_PATTERN, error: CTA_URL_ERROR })
-      .regex(ABSOLUTE_HTTP_URL_PATTERN, { error: CTA_URL_ERROR }),
-    z.string().regex(SITE_RELATIVE_PATH_PATTERN, { error: CTA_URL_ERROR }),
+    absoluteHttpUrlSchema(CTA_URL_ERROR),
+    siteRelativePathSchema(CTA_URL_ERROR),
   ],
   { error: CTA_URL_ERROR },
 );

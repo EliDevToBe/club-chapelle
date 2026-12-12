@@ -12,6 +12,7 @@ import {
   isTextColorPreset,
   type RichParagraph,
   type RichTextRun,
+  richTextLinkHrefSchema,
   type TextColorPreset,
 } from "~~/shared/website/rich-text.schema";
 
@@ -21,6 +22,7 @@ import {
  * only from the editor, never from public rendering.
  */
 
+export const LINK_MARK = "link" as const;
 export const HIGHLIGHT_MARK = "highlight" as const;
 export const TEXT_COLOR_MARK = "textColor" as const;
 
@@ -89,6 +91,36 @@ export const TextColorMark = Mark.create({
   },
 });
 
+/** Same rule as the server, so a link the editor accepts is not refused on save. */
+export const isAllowedLinkHref = (href: unknown): href is string => {
+  return richTextLinkHrefSchema.safeParse(href).success;
+};
+
+// A bare address such as "club@example.com".
+const BARE_EMAIL_PATTERN = /^[^\s@/\\:]+@[^\s@/\\]+\.[^\s@/\\]+$/;
+
+// A bare domain such as "www.example.com" or "example.com/page".
+const BARE_DOMAIN_PATTERN = /^[^\s/\\:@]+\.[^\s/\\:@]+(\/\S*)?$/;
+
+/**
+ * Completes what an Admin typically types in the link field: a bare e-mail
+ * address gets `mailto:`, a bare domain gets `https://`. Anything else is kept
+ * as typed and checked by `isAllowedLinkHref`.
+ */
+export const normaliseLinkInput = (input: string): string => {
+  const trimmed = input.trim();
+
+  if (BARE_EMAIL_PATTERN.test(trimmed)) {
+    return `mailto:${trimmed}`;
+  }
+
+  if (BARE_DOMAIN_PATTERN.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+
+  return trimmed;
+};
+
 const toRun = (node: JSONContent): RichTextRun | null => {
   if (node.type !== "text" || !node.text) {
     return null;
@@ -108,6 +140,8 @@ const toRun = (node: JSONContent): RichTextRun | null => {
       isTextColorPreset(mark.attrs?.color)
     ) {
       run.color = mark.attrs.color;
+    } else if (mark.type === LINK_MARK && isAllowedLinkHref(mark.attrs?.href)) {
+      run.href = mark.attrs.href;
     }
   }
 
@@ -157,6 +191,10 @@ const toMarks = (run: RichTextRun): NonNullable<JSONContent["marks"]> => {
 
   if (run.color) {
     marks.push({ type: TEXT_COLOR_MARK, attrs: { color: run.color } });
+  }
+
+  if (run.href) {
+    marks.push({ type: LINK_MARK, attrs: { href: run.href } });
   }
 
   return marks;

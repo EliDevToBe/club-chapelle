@@ -4,6 +4,7 @@ import {
   isTextColorPreset,
   prepareRichParagraph,
   richParagraphSchema,
+  richTextLinkHrefSchema,
 } from "~~/shared/website/rich-text.schema";
 
 describe("prepareRichParagraph", () => {
@@ -44,6 +45,30 @@ describe("prepareRichParagraph", () => {
       { text: "gras ", bold: true },
       { text: "penché ", italic: true },
       { text: "orange", highlight: true, color: "primary" },
+    ]);
+  });
+
+  it("trims a link and keeps it on its run", () => {
+    expect(
+      prepareRichParagraph([
+        { text: "le club", href: "  https://example.com  " },
+        { text: " et ", href: "   " },
+      ]),
+    ).toEqual([
+      { text: "le club", href: "https://example.com" },
+      { text: " et" },
+    ]);
+  });
+
+  it("does not merge neighbouring runs with different links", () => {
+    expect(
+      prepareRichParagraph([
+        { text: "un", href: "/a" },
+        { text: "deux", href: "/b" },
+      ]),
+    ).toEqual([
+      { text: "un", href: "/a" },
+      { text: "deux", href: "/b" },
     ]);
   });
 
@@ -89,6 +114,42 @@ describe("richParagraphSchema", () => {
   it("rejects a colour outside the presets", () => {
     expect(
       richParagraphSchema.safeParse([{ text: "a", color: "#ff0000" }]).success,
+    ).toBe(false);
+  });
+});
+
+describe("richTextLinkHrefSchema", () => {
+  it.each([
+    "https://www.ffta.fr",
+    "http://example.com/page?id=1",
+    "mailto:archerschapelle@gmail.com",
+    "/contests",
+    "/#informations",
+  ])("accepts %s", (href) => {
+    expect(richTextLinkHrefSchema.safeParse(href).success).toBe(true);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "JavaScript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "//evil.example",
+    "/\\evil.example",
+    "https:evil.example",
+    "ftp://example.com",
+    "mailto:a@b.c?body=hello",
+    "mailto:not-an-address",
+    "example.com",
+    "",
+  ])("rejects %s", (href) => {
+    expect(richTextLinkHrefSchema.safeParse(href).success).toBe(false);
+  });
+
+  it("makes a paragraph with an unsafe link invalid", () => {
+    expect(
+      richParagraphSchema.safeParse([
+        { text: "clic", href: "javascript:alert(1)" },
+      ]).success,
     ).toBe(false);
   });
 });

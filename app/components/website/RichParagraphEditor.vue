@@ -16,22 +16,31 @@
     :aria-label="ariaLabel"
     :ui="{ root: ui.root, base: ui.base }"
   >
-    <UEditorToolbar :editor="editor" :items="toolbarItems" layout="bubble" />
+    <UEditorToolbar :editor="editor" :items="toolbarItems" layout="bubble">
+      <template #link>
+        <RichTextLinkPopover :editor="editor" />
+      </template>
+    </UEditorToolbar>
   </UEditor>
 </template>
 
 <script setup lang="ts">
 import type { EditorToolbarItem } from "@nuxt/ui";
 import type { JSONContent } from "@tiptap/core";
+import RichTextLinkPopover from "~/components/website/RichTextLinkPopover.vue";
 import {
   HighlightMark,
+  isAllowedLinkHref,
   richParagraphsToTiptapDoc,
   richTextToolbarHandlers,
   TEXT_COLOR_MARK,
   TextColorMark,
   tiptapDocToRichParagraphs,
 } from "~/utils/rich-text-editor";
-import { TEXT_COLOR_PRESET_OPTIONS } from "~/utils/rich-text-styles";
+import {
+  RICH_TEXT_LINK_CLASS,
+  TEXT_COLOR_PRESET_OPTIONS,
+} from "~/utils/rich-text-styles";
 import {
   type RichParagraph,
   TEXT_COLOR_PRESETS,
@@ -73,8 +82,10 @@ const ui = {
 };
 
 /**
- * Only paragraphs, text, bold and italic stay on: anything else typed or pasted would be
- * dropped on save anyway, so the editor should not offer it.
+ * Only paragraphs, text, bold, italic and links stay on: anything else typed or
+ * pasted would be dropped on save anyway, so the editor should not offer it.
+ * Links only accept the forms the server allows, and are never created from
+ * typed or pasted URLs: an Admin adds them with the toolbar.
  */
 const starterKit = {
   blockquote: false,
@@ -86,7 +97,19 @@ const starterKit = {
   hardBreak: false,
   heading: false,
   horizontalRule: false,
-  link: false,
+  link: {
+    autolink: false,
+    linkOnPaste: false,
+    openOnClick: false,
+    isAllowedUri: (url: string) => {
+      return isAllowedLinkHref(url);
+    },
+    HTMLAttributes: {
+      target: null,
+      rel: null,
+      class: RICH_TEXT_LINK_CLASS,
+    },
+  },
   listItem: false,
   listKeymap: false,
   orderedList: false,
@@ -113,6 +136,7 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
       "aria-label": ui.copy.italic,
       tooltip: { text: ui.copy.italic },
     },
+    { slot: "link" },
     {
       kind: "highlight",
       icon: "i-ph-highlighter-circle-bold",

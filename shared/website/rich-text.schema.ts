@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  absoluteHttpUrlSchema,
+  mailtoUrlSchema,
+  siteRelativePathSchema,
+} from "~~/shared/website/link-url.schema";
 
 /**
  * Text colours an Admin may apply. Stored as semantic names, never CSS values, so
@@ -15,10 +20,28 @@ export type RichTextRun = {
   italic?: boolean;
   highlight?: boolean;
   color?: TextColorPreset;
+  /** Link target: absolute http(s) URL, `mailto:` address, or site path. */
+  href?: string;
 };
 
 /** One paragraph: its runs in reading order. */
 export type RichParagraph = RichTextRun[];
+
+const LINK_HREF_ERROR =
+  "Le lien doit commencer par https://, http://, mailto: ou / (chemin du site)";
+
+/**
+ * The message is repeated on each option because Zod reports the closest
+ * option's issue rather than the union's.
+ */
+export const richTextLinkHrefSchema = z.union(
+  [
+    absoluteHttpUrlSchema(LINK_HREF_ERROR),
+    mailtoUrlSchema(LINK_HREF_ERROR),
+    siteRelativePathSchema(LINK_HREF_ERROR),
+  ],
+  { error: LINK_HREF_ERROR },
+);
 
 export const richTextRunSchema = z.object({
   text: z.string().min(1),
@@ -26,6 +49,7 @@ export const richTextRunSchema = z.object({
   italic: z.boolean().optional(),
   highlight: z.boolean().optional(),
   color: z.enum(TEXT_COLOR_PRESETS).optional(),
+  href: richTextLinkHrefSchema.optional(),
 });
 
 export const richParagraphSchema = z.array(richTextRunSchema).min(1);
@@ -62,6 +86,10 @@ const prepareRun = (raw: unknown): RichTextRun => {
     run.color = record.color;
   }
 
+  if (typeof record.href === "string" && record.href.trim().length > 0) {
+    run.href = record.href.trim();
+  }
+
   return run;
 };
 
@@ -70,7 +98,8 @@ const hasSameFormatting = (left: RichTextRun, right: RichTextRun): boolean => {
     left.bold === right.bold &&
     left.italic === right.italic &&
     left.highlight === right.highlight &&
-    left.color === right.color
+    left.color === right.color &&
+    left.href === right.href
   );
 };
 

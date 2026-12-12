@@ -12,6 +12,10 @@ export const RICH_TEXT_BOLD_CLASS = "font-bold";
 
 export const RICH_TEXT_ITALIC_CLASS = "italic";
 
+/** Always underlined so links are not told apart by colour alone. */
+export const RICH_TEXT_LINK_CLASS =
+  "text-primary underline underline-offset-4 decoration-1 hover:text-primary-800";
+
 export const TEXT_COLOR_PRESET_OPTIONS: Record<
   TextColorPreset,
   { label: string; textClass: string }
