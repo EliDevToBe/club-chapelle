@@ -45,6 +45,7 @@ export const DEFAULT_INFOS_INTRODUCTION: TextSection = {
         bold: true,
         highlight: true,
         color: "primary",
+        href: "mailto:archerschapelle@gmail.com",
       },
       {
         text: " afin de savoir si une place est disponible pour nous rencontrer et tester notre activité (deux séances d’essai sont possibles) avec nos entraîneurs !",
