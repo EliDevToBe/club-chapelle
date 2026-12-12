@@ -64,13 +64,15 @@
               </span>
             </template>
             <template v-else>
-              <span :class="[LIST_ITEM_LABEL, titleClass(slot)]">
-                {{ slot.title }}
-              </span>
-              <span v-if="slot.detail.length > 0" :class="LIST_ITEM_DETAIL">
-                <UIcon :name="ui.detailIcon" :class="ui.detailIconClass" />
-                <RichParagraph tag="span" :paragraph="slot.detail" />
-              </span>
+              <div class="flex flex-col gap-1">
+                <span :class="[LIST_ITEM_LABEL, titleClass(slot)]">
+                  {{ slot.title }}
+                </span>
+                <span v-if="slot.detail.length > 0" :class="LIST_ITEM_DETAIL">
+                  <UIcon :name="ui.detailIcon" :class="ui.detailIconClass" />
+                  <RichParagraph tag="span" :paragraph="slot.detail" />
+                </span>
+              </div>
             </template>
 
             <template v-if="isEditing" #trailing>
@@ -126,7 +128,7 @@ const RichParagraphEditor = defineAsyncComponent(() => {
 const ui = computed(() => {
   return {
     titleInput:
-      "w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-relaxed focus:outline-none focus:border-primary",
+      "w-full bg-transparent border-0 border-b border-dashed border-muted px-0.5 py-0 leading-body focus:outline-none focus:border-primary",
     detailEditLine: "mt-1",
     detailIcon: "i-ph-arrow-right-bold",
     detailIconClass: "shrink-0 text-arc-grey-400",

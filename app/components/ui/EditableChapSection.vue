@@ -127,7 +127,7 @@ const ui = {
   editTrigger:
     "opacity-0 transition-opacity duration-150 group-hover/title:opacity-100 group-focus-within/title:opacity-100 [@media(hover:none)]:opacity-100",
   inlineInput: [
-    "w-full min-w-0 border-0 border-b border-dashed border-muted px-0.5 py-0 leading-relaxed focus:outline-none focus:border-primary",
+    "w-full min-w-0 border-0 border-b border-dashed border-muted px-0.5 py-0 leading-body focus:outline-none focus:border-primary",
     "bg-transparent",
   ],
   mainTitle: MAIN_SECTION_TITLE,

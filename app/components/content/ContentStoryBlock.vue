@@ -99,7 +99,7 @@ const ui = {
   ],
   meta: "flex flex-wrap items-baseline gap-x-3 font-label text-sm font-bold uppercase tracking-[0.2em] text-muted",
   number: "text-primary",
-  text: "space-y-3 text-base leading-relaxed text-default md:text-lg",
+  text: "space-y-3 text-base leading-body text-default md:text-lg",
 };
 
 const VARIANT_UI: Record<ContentStoryVariant, VariantUi> = {
