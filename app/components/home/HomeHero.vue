@@ -48,8 +48,8 @@ const ui = {
   title: [
     "relative z-10 max-md:-order-2",
     "font-serif font-light uppercase whitespace-nowrap text-primary-500",
-    // Mobile: larger, scaling with the screen width so "CHAPELLE" still fits on one line.
-    "text-[clamp(3.25rem,15vw,4rem)] md:text-[clamp(2.75rem,8.25vw,6.75rem)] leading-[0.875]",
+    // Mobile: sized from the width between the gutters so "LES ARCHERS", the longest line, fills it without overflowing.
+    "text-[length:min((100vw_-_2*var(--container-gutter))/6.8,4rem)] md:text-[clamp(2.75rem,8.25vw,6.75rem)] leading-[0.875]",
   ],
   welcome: "md:max-w-md",
   image: [
