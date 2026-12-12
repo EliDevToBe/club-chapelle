@@ -7,6 +7,7 @@
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
     "@sirv/rest-api-js": "^1.0.1",
+    "@tiptap/core": "^3.27.1",
     "@vueuse/integrations": "^14.4.0",
     "argon2": "^0.44.0",
     "dotenv": "^17.4.1",

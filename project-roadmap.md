@@ -266,6 +266,7 @@ _Can ship after v2 or be pulled earlier if the club prioritises fee follow-up._
 
 | Date       | Change                                                                 |
 | ---------- | ---------------------------------------------------------------------- |
+| 2026-12-11 | **Release sync is manual:** no automatic merge of `main` back into `develop` after a release; **Sync develop with main** (`.github/workflows/sync-develop-with-main.yml`) is run by hand only after a hotfix merged straight to `main`. Supersedes the 2026-07-04 entry. |
 | 2026-10-29 | **Visual revamp — member surfaces:** compact member footer, split auth pages, error page in the shell, stacked tarifs/créneaux lists. |
 | 2026-10-29 | **Visual revamp — home one-pager:** hero, `featured_event` (Admin in-place edit), Découvrir, Philosophie + carousel, Informations; `/infos` → `/#informations`. |
 | 2026-10-29 | **Visual revamp:** foundations + shell shipped; contact moves to a footer on every page (`/contact` redirect), form drops **subject**; nav reduced to Infos · Contact with member links in the account menu. |

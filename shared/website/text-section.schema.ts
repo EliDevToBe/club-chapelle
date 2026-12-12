@@ -3,11 +3,17 @@ import {
   asNonEmptyString,
   asTrimmedString,
 } from "~~/shared/utils/base-string.helper";
+import {
+  cloneRichParagraph,
+  prepareRichParagraph,
+  type RichParagraph,
+  richParagraphSchema,
+} from "~~/shared/website/rich-text.schema";
 
 export type TextSection = {
   title: string;
   subtitle: string;
-  paragraphs: string[];
+  paragraphs: RichParagraph[];
 };
 
 export const TEXT_SECTION_FIELD_KEYS = [
@@ -20,7 +26,7 @@ export const textSectionSchema = z.object({
   title: z.string().min(1, "Le titre est requis"),
   subtitle: z.string(),
   paragraphs: z
-    .array(z.string().min(1))
+    .array(richParagraphSchema)
     .min(1, "Au moins un paragraphe est requis"),
 });
 
@@ -28,14 +34,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null;
 };
 
-const prepareParagraphs = (raw: unknown): string[] => {
+const prepareParagraphs = (raw: unknown): RichParagraph[] => {
   if (!Array.isArray(raw)) {
     return [];
   }
 
   return raw
     .map((paragraph) => {
-      return asTrimmedString(paragraph);
+      return prepareRichParagraph(paragraph);
     })
     .filter((paragraph) => {
       return paragraph.length > 0;
@@ -60,7 +66,9 @@ export const cloneTextSection = (value: TextSection): TextSection => {
   return {
     title: value.title,
     subtitle: value.subtitle,
-    paragraphs: [...value.paragraphs],
+    paragraphs: value.paragraphs.map((paragraph) => {
+      return cloneRichParagraph(paragraph);
+    }),
   };
 };
 

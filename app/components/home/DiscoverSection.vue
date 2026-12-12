@@ -79,11 +79,13 @@ const cards = computed<DiscoverCard[]>(() => {
       label: "Les concours",
       ...contestsLink.value,
       image: competitionThumbnail,
-      // 2× crop toward the right of the photo, written as a `transform` around the centre: same framing
-      // as `scale-200 origin-[95%_200px]`, but the shared hover `scale` still zooms from the frame centre.
-      // The mobile frame is smaller, so its vertical shift is relative to keep the same framing.
+      // 2× crop toward the right of the photo, written as a `transform` around the centre so the shared
+      // hover `scale` still zooms from the frame centre. Shifts are percentages of the frame: a fixed pixel
+      // shift left the bottom of the frame empty once the cards narrowed (640–1030px). -28.4% gives the
+      // same framing as before at full container width; mobile frames are wider, hence their own value.
+      // A vertical shift must stay within ±50% or the 2× photo no longer covers the frame.
       shiftingClass:
-        "max-sm:[transform:translate(-45%,-34%)_scale(2)] sm:[transform:translate(-45%,calc(50%-200px))_scale(2)]",
+        "max-sm:[transform:translate(-45%,-34%)_scale(2)] sm:[transform:translate(-45%,-28.4%)_scale(2)]",
     },
     {
       label: "L'actu Instagram",

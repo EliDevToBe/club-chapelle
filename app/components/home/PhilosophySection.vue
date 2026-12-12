@@ -5,7 +5,6 @@
         :section-key="TEXT_SECTION_KEYS.clubPhilosophy"
         is-main-section
         muted
-        text-class="italic"
         :class="ui.text"
       />
 
