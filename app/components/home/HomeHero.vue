@@ -50,7 +50,7 @@ const ui = {
     "font-serif font-light uppercase whitespace-nowrap text-primary-500",
     "text-[clamp(2.75rem,8.25vw,6.75rem)] leading-[0.875]",
   ],
-  welcome: "font-medium md:max-w-md",
+  welcome: "md:max-w-md",
   image: [
     "w-full aspect-[5/7] object-cover",
     // Mobile: uncropped portrait, three quarters wide, tucked under the title and off the right edge.
