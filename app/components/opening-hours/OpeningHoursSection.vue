@@ -15,17 +15,22 @@
     @save="saveEdit"
   >
     <ContentTextWrapper>
+      <EditableRichParagraphs
+        v-model="formState.intro"
+        :is-editing="isEditing"
+        :view-paragraphs="openingHours.intro"
+        :disabled="isSaving"
+        :placeholder="ui.copy.introPlaceholder"
+        :aria-label="ui.copy.introAria"
+      />
+
       <StructuredListBody
-        v-model:intro="formState.intro"
         v-model:items="formState.slots"
         :is-editing="isEditing"
         :is-saving="isSaving"
-        :view-intro="openingHours.intro"
         :view-items="openingHours.slots"
-        :intro-placeholder="ui.copy.introPlaceholder"
         :add-label="ui.copy.addSlot"
         @add="addSlot"
-        :has-reversed-color="isEditing"
       >
         <template #item="{ item: slot, index: slotIndex }">
           <EditableChapListItem
@@ -102,28 +107,16 @@
             </template>
           </EditableChapListItem>
         </template>
-
-        <template #footer>
-          <UTextarea
-            v-if="isEditing"
-            v-model="formState.epilogue"
-            :rows="3"
-            :class="ui.epilogueInput"
-            :disabled="isSaving"
-            :placeholder="ui.copy.epiloguePlaceholder"
-            autoresize
-            :ui="{
-              base: [
-                'text-muted text-base!',
-                isEditing ? 'bg-arc-grey-200!' : '',
-              ],
-            }"
-          />
-          <p v-else-if="openingHours.epilogue">
-            {{ openingHours.epilogue }}
-          </p>
-        </template>
       </StructuredListBody>
+
+      <EditableRichParagraphs
+        v-model="formState.epilogue"
+        :is-editing="isEditing"
+        :view-paragraphs="openingHours.epilogue"
+        :disabled="isSaving"
+        :placeholder="ui.copy.epiloguePlaceholder"
+        :aria-label="ui.copy.epilogueAria"
+      />
     </ContentTextWrapper>
   </EditableChapSection>
 </template>
@@ -133,6 +126,7 @@ import ContentTextWrapper from "~/components/layout/ContentTextWrapper.vue";
 import EditableChapListItem from "~/components/ui/EditableChapListItem.vue";
 import EditableChapSection from "~/components/ui/EditableChapSection.vue";
 import { LIST_ITEM_DETAIL, LIST_ITEM_LABEL } from "~/components/ui/style";
+import EditableRichParagraphs from "~/components/website/EditableRichParagraphs.vue";
 import StructuredListBody from "~/components/website/StructuredListBody.vue";
 import { useChapToast } from "~/composables/useChapToasts";
 import { useOpeningHours } from "~/composables/useOpeningHours";
@@ -153,7 +147,6 @@ const ui = computed(() => {
     scheduleInput: "font-semibold text-highlighted",
     highlightInput: "text-highlighted font-semibold underline min-w-[12ch]",
     audienceInput: "text-muted min-w-[12ch] flex-1",
-    epilogueInput: "w-full text-muted text-base md:text-lg bg-transparent",
     copy: {
       editAria: "Modifier les créneaux",
       reorderAria: "Réordonner le créneau",
@@ -167,7 +160,9 @@ const ui = computed(() => {
       highlightPlaceholder: "dédié à l'initiation",
       audiencePlaceholder: "ouvert à toutes et tous",
       introPlaceholder: "Introduction des créneaux",
+      introAria: "Introduction des créneaux",
       epiloguePlaceholder: "Texte sous la liste",
+      epilogueAria: "Texte sous la liste des créneaux",
       initiation: "Initiation",
       addSlot: "Ajouter un créneau",
     },
@@ -183,8 +178,8 @@ const isEditing = defineModel<boolean>("isEditing", { default: false });
 const formState = reactive<OpeningHours>({
   title: "",
   subtitle: "",
-  intro: "",
-  epilogue: "",
+  intro: [],
+  epilogue: [],
   slots: [],
 });
 

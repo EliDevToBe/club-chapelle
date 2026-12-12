@@ -1,23 +1,4 @@
 <template>
-  <UTextarea
-    v-if="isEditing"
-    v-model="intro"
-    :rows="2"
-    :class="ui.introInput"
-    :disabled="isSaving"
-    :placeholder="introPlaceholder"
-    autoresize
-    :ui="{
-      base: [
-        'text-muted text-base!',
-        hasReversedColor ? 'bg-arc-grey-200!' : '',
-      ],
-    }"
-  />
-  <p v-else-if="viewIntro">
-    {{ viewIntro }}
-  </p>
-
   <ul ref="listEl" :class="ui.listWrapper">
     <template
       v-for="(item, index) in displayedItems"
@@ -39,8 +20,6 @@
       @click="emit('add')"
     />
   </div>
-
-  <slot name="footer" />
 </template>
 
 <script setup lang="ts" generic="TItem extends { id: string }">
@@ -50,16 +29,12 @@ const props = withDefaults(
   defineProps<{
     isEditing: boolean;
     isSaving?: boolean;
-    viewIntro: string;
     viewItems: TItem[];
-    introPlaceholder?: string;
     addLabel: string;
     dragHandleSelector?: string;
-    hasReversedColor?: boolean;
   }>(),
   {
     isSaving: false,
-    introPlaceholder: "",
     dragHandleSelector: ".section-drag-handle",
   },
 );
@@ -68,7 +43,6 @@ const emit = defineEmits<{
   add: [];
 }>();
 
-const intro = defineModel<string>("intro", { required: true });
 const items = defineModel<TItem[]>("items", { required: true });
 
 const listEl = useTemplateRef<HTMLElement>("listEl");
@@ -123,7 +97,6 @@ onBeforeUnmount(() => {
 
 const ui = {
   listWrapper: "flex flex-col gap-2",
-  introInput: "w-full bg-transparent text-muted text-base md:text-lg",
   addRow: "flex justify-center",
 };
 </script>

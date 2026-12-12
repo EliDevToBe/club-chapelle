@@ -3,6 +3,12 @@ import {
   asNonEmptyString,
   asTrimmedString,
 } from "~~/shared/utils/base-string.helper";
+import {
+  cloneRichParagraphs,
+  prepareRichParagraphs,
+  type RichParagraph,
+  richParagraphSchema,
+} from "~~/shared/website/rich-text.schema";
 
 export type OpeningHoursSlot = {
   id: string;
@@ -16,9 +22,11 @@ export type OpeningHoursSlot = {
 export type OpeningHours = {
   title: string;
   subtitle: string;
-  intro: string;
+  /** Rich-text paragraphs above the slots; may be empty. */
+  intro: RichParagraph[];
   slots: OpeningHoursSlot[];
-  epilogue: string;
+  /** Rich-text paragraphs below the slots; may be empty. */
+  epilogue: RichParagraph[];
 };
 
 export const OPENING_HOURS_FIELD_KEYS = [
@@ -41,9 +49,9 @@ export const openingHoursSlotSchema = z.object({
 export const openingHoursSchema = z.object({
   title: z.string().min(1, "Le titre est requis"),
   subtitle: z.string(),
-  intro: z.string(),
+  intro: z.array(richParagraphSchema),
   slots: z.array(openingHoursSlotSchema),
-  epilogue: z.string(),
+  epilogue: z.array(richParagraphSchema),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
@@ -66,6 +74,24 @@ const prepareOpeningHoursSlot = (
   };
 };
 
+/**
+ * Intro and epilogue were plain strings before rich text, and a blank string
+ * then showed the seed text: keep that for legacy values. A stored paragraph
+ * list is the Admin's choice and is kept even when empty.
+ */
+const resolveRichBlock = (
+  raw: unknown,
+  seed: RichParagraph[],
+): RichParagraph[] => {
+  if (Array.isArray(raw)) {
+    return prepareRichParagraphs(raw);
+  }
+
+  const prepared = prepareRichParagraphs(raw);
+
+  return prepared.length > 0 ? prepared : seed;
+};
+
 const prepareOpeningHoursRecord = (
   record: Record<string, unknown>,
 ): Record<string, unknown> => {
@@ -74,8 +100,8 @@ const prepareOpeningHoursRecord = (
   return {
     title: asTrimmedString(record.title),
     subtitle: asTrimmedString(record.subtitle),
-    intro: asTrimmedString(record.intro),
-    epilogue: asTrimmedString(record.epilogue),
+    intro: prepareRichParagraphs(record.intro),
+    epilogue: prepareRichParagraphs(record.epilogue),
     slots: Array.isArray(slotsRaw)
       ? slotsRaw.map((slot, index) => {
           return prepareOpeningHoursSlot(slot, index);
@@ -92,8 +118,8 @@ export const cloneOpeningHours = (value: OpeningHours): OpeningHours => {
   return {
     title: value.title,
     subtitle: value.subtitle,
-    intro: value.intro,
-    epilogue: value.epilogue,
+    intro: cloneRichParagraphs(value.intro),
+    epilogue: cloneRichParagraphs(value.epilogue),
     slots: value.slots.map((slot) => {
       return { ...slot };
     }),
@@ -115,8 +141,8 @@ export const normaliseOpeningHours = (
       typeof raw.subtitle === "string"
         ? asTrimmedString(raw.subtitle)
         : seed.subtitle,
-    intro: asNonEmptyString(raw.intro) ?? seed.intro,
-    epilogue: asNonEmptyString(raw.epilogue) ?? seed.epilogue,
+    intro: resolveRichBlock(raw.intro, seed.intro),
+    epilogue: resolveRichBlock(raw.epilogue, seed.epilogue),
     slots: Array.isArray(slotsRaw)
       ? slotsRaw.map((slot, index) => {
           return prepareOpeningHoursSlot(slot, index);

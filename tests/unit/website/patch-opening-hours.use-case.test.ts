@@ -8,8 +8,17 @@ import { WEBSITE_CONFIG_KEYS } from "~~/shared/website/website-config.keys";
 const nextHours = {
   title: "Les créneaux",
   subtitle: "Horaires du gymnase",
-  intro: "Nous proposons cinq créneaux :",
-  epilogue: "Nouveau mot de la fin.",
+  intro: [
+    [
+      { text: "Nous proposons " },
+      { text: "cinq créneaux", bold: true, color: "primary" as const },
+      { text: " :" },
+    ],
+  ],
+  epilogue: [
+    [{ text: "Nouveau mot de la fin." }],
+    [{ text: "Écrivez-nous", href: "mailto:archerschapelle@gmail.com" }],
+  ],
   slots: [
     {
       id: "slot-vendredi",
@@ -52,6 +61,17 @@ describe("PatchOpeningHours", () => {
       nextHours,
     );
     expect(repo.findByKey).not.toHaveBeenCalled();
+  });
+
+  it("rejects a disallowed link in the epilogue and does not upsert", async () => {
+    const patchOpeningHours = new PatchOpeningHours(repo);
+    await expect(
+      patchOpeningHours.patch({
+        ...nextHours,
+        epilogue: [[{ text: "clic", href: "javascript:alert(1)" }]],
+      }),
+    ).rejects.toThrow();
+    expect(repo.upsert).not.toHaveBeenCalled();
   });
 
   it("rejects an empty slot label and does not upsert", async () => {

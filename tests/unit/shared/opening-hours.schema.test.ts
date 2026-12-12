@@ -39,7 +39,7 @@ describe("normaliseOpeningHours", () => {
     );
   });
 
-  it("merges a stored intro with seed slots and epilogue", () => {
+  it("reads a legacy string intro as one unformatted paragraph", () => {
     expect(
       normaliseOpeningHours(
         {
@@ -49,8 +49,44 @@ describe("normaliseOpeningHours", () => {
       ),
     ).toEqual({
       ...DEFAULT_OPENING_HOURS,
-      intro: "Nouveau texte d'introduction",
+      intro: [[{ text: "Nouveau texte d'introduction" }]],
     });
+  });
+
+  it("falls back to the seed for a blank legacy string epilogue", () => {
+    expect(
+      normaliseOpeningHours({ epilogue: "   " }, DEFAULT_OPENING_HOURS)
+        .epilogue,
+    ).toEqual(DEFAULT_OPENING_HOURS.epilogue);
+  });
+
+  it("keeps stored formatted paragraphs", () => {
+    const intro = [
+      [{ text: "Quatre créneaux", bold: true }, { text: " au gymnase" }],
+      [{ text: "Plan d'accès", href: "/infos#acces" }],
+    ];
+
+    expect(
+      normaliseOpeningHours({ intro }, DEFAULT_OPENING_HOURS).intro,
+    ).toEqual(intro);
+  });
+
+  it("keeps a stored empty paragraph list instead of the seed", () => {
+    expect(
+      normaliseOpeningHours(
+        { intro: [], epilogue: [[{ text: "  " }]] },
+        DEFAULT_OPENING_HOURS,
+      ),
+    ).toMatchObject({ intro: [], epilogue: [] });
+  });
+
+  it("falls back to seed when a stored link is not allowed", () => {
+    expect(
+      normaliseOpeningHours(
+        { epilogue: [[{ text: "clic", href: "javascript:alert(1)" }]] },
+        DEFAULT_OPENING_HOURS,
+      ),
+    ).toEqual(DEFAULT_OPENING_HOURS);
   });
 
   it("keeps a stored empty slots list instead of replacing with seed", () => {
@@ -143,8 +179,8 @@ describe("normaliseOpeningHours", () => {
     ).toEqual({
       title: DEFAULT_OPENING_HOURS.title,
       subtitle: DEFAULT_OPENING_HOURS.subtitle,
-      intro: "Intro",
-      epilogue: "Outro",
+      intro: [[{ text: "Intro" }]],
+      epilogue: [[{ text: "Outro" }]],
       slots: [
         {
           id: "opening-hours-slot-0",
@@ -165,8 +201,8 @@ describe("parseOpeningHours", () => {
       parseOpeningHours({
         title: "  Les créneaux  ",
         subtitle: "  Horaires  ",
-        intro: "  Intro  ",
-        epilogue: "  Outro  ",
+        intro: [[{ text: "  Intro " }, { text: "en gras  ", bold: true }]],
+        epilogue: [[{ text: "  Outro  " }], [{ text: "   " }]],
         slots: [
           {
             id: "slot-1",
@@ -181,8 +217,8 @@ describe("parseOpeningHours", () => {
     ).toEqual({
       title: "Les créneaux",
       subtitle: "Horaires",
-      intro: "Intro",
-      epilogue: "Outro",
+      intro: [[{ text: "Intro " }, { text: "en gras", bold: true }]],
+      epilogue: [[{ text: "Outro" }]],
       slots: [
         {
           id: "slot-1",
@@ -194,6 +230,15 @@ describe("parseOpeningHours", () => {
         },
       ],
     });
+  });
+
+  it("rejects a disallowed link in the intro", () => {
+    expect(() => {
+      return parseOpeningHours({
+        ...DEFAULT_OPENING_HOURS,
+        intro: [[{ text: "clic", href: "ftp://example.com" }]],
+      });
+    }).toThrow();
   });
 
   it("allows an empty highlight_text", () => {

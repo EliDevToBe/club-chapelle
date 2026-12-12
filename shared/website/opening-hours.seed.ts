@@ -3,8 +3,13 @@ import type { OpeningHours } from "~~/shared/website/opening-hours.schema";
 export const DEFAULT_OPENING_HOURS: OpeningHours = {
   title: "Les créneaux",
   subtitle: "",
-  intro:
-    "Actuellement nous bénéficions de quatre créneaux au gymnase Tristan Tzara dans le 18ème :",
+  intro: [
+    [
+      {
+        text: "Actuellement nous bénéficions de quatre créneaux au gymnase Tristan Tzara dans le 18ème :",
+      },
+    ],
+  ],
   slots: [
     {
       id: "creneau-lundi",
@@ -39,6 +44,11 @@ export const DEFAULT_OPENING_HOURS: OpeningHours = {
       highlight_text: "",
     },
   ],
-  epilogue:
-    "Nous pratiquons plusieurs types de tir au sein du club. La plupart d'entre nous participent à des compétitions mais le mot d'ordre de notre association est d'échanger autour de ce sport et de passer un moment agréable et convivial.",
+  epilogue: [
+    [
+      {
+        text: "Nous pratiquons plusieurs types de tir au sein du club. La plupart d'entre nous participent à des compétitions mais le mot d'ordre de notre association est d'échanger autour de ce sport et de passer un moment agréable et convivial.",
+      },
+    ],
+  ],
 };

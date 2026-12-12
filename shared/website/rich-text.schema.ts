@@ -177,8 +177,36 @@ export const prepareRichParagraph = (raw: unknown): RichParagraph => {
   return trimParagraphEdges(mergeAdjacentRuns(runs));
 };
 
+/**
+ * Normalises a stored or submitted block of paragraphs and drops blank ones. A
+ * plain string (the pre-rich-text format) becomes one unformatted paragraph.
+ */
+export const prepareRichParagraphs = (raw: unknown): RichParagraph[] => {
+  const paragraphs = typeof raw === "string" ? [raw] : raw;
+
+  if (!Array.isArray(paragraphs)) {
+    return [];
+  }
+
+  return paragraphs
+    .map((paragraph) => {
+      return prepareRichParagraph(paragraph);
+    })
+    .filter((paragraph) => {
+      return paragraph.length > 0;
+    });
+};
+
 export const cloneRichParagraph = (paragraph: RichParagraph): RichParagraph => {
   return paragraph.map((run) => {
     return { ...run };
+  });
+};
+
+export const cloneRichParagraphs = (
+  paragraphs: RichParagraph[],
+): RichParagraph[] => {
+  return paragraphs.map((paragraph) => {
+    return cloneRichParagraph(paragraph);
   });
 };
