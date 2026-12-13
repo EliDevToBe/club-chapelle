@@ -106,7 +106,7 @@ const ui = {
   image:
     "aspect-[3/2] w-full object-cover transition-transform duration-500 group-hover:scale-105",
   label: [
-    "px-2 font-label font-bold uppercase leading-tight text-primary-500",
+    "font-label font-bold uppercase leading-tight text-primary-500",
     "text-lg sm:text-2xl lg:text-3xl group-hover:underline underline-offset-6 decoration-2",
   ],
 };
