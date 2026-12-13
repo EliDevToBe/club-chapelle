@@ -64,7 +64,10 @@ const props = defineProps<{
 }>();
 
 const carousel = useTemplateRef<AutoplayCarouselHandle>("carousel");
-const { autoplay, duration } = useViewportAutoplay(carousel, props.autoplayDelay);
+const { autoplay, duration } = useViewportAutoplay(
+  carousel,
+  props.autoplayDelay,
+);
 
 const ui = {
   // Carousel photos are shown whole inside the frame, whatever their ratio; a single photo fills it.
