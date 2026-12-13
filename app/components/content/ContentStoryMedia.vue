@@ -2,6 +2,7 @@
   <div class="group/media">
     <UCarousel
       v-if="images.length > 1"
+      ref="carousel"
       v-slot="{ item }"
       loop
       arrows
@@ -12,6 +13,8 @@
       :next="ARROW_BUTTON"
       :items="images"
       :ui="carouselUi"
+      :autoplay="autoplay"
+      :duration="duration"
     >
       <img
         :src="item.src"
@@ -39,6 +42,10 @@
 
 <script setup lang="ts">
 import type { ContentImage } from "~/components/content/content-story";
+import {
+  type AutoplayCarouselHandle,
+  useViewportAutoplay,
+} from "~/composables/useViewportAutoplay";
 
 const props = defineProps<{
   /** One image is shown as is; several become a carousel with arrows. */
@@ -52,7 +59,15 @@ const props = defineProps<{
   slideAnchorClass: string;
   /** Corner of the photo that holds the arrows, kept clear of the story title. */
   arrowsClass: string;
+  /** Time each slide stays before the carousel moves on, while it is on screen. */
+  autoplayDelay: number;
 }>();
+
+const carousel = useTemplateRef<AutoplayCarouselHandle>("carousel");
+const { autoplay, duration } = useViewportAutoplay(
+  carousel,
+  props.autoplayDelay,
+);
 
 const ui = {
   // Carousel photos are shown whole inside the frame, whatever their ratio; a single photo fills it.
@@ -65,28 +80,24 @@ const ARROW_BUTTON = {
   color: "primary",
   variant: "link",
   size: "xl",
-  ui: { leadingIcon: "size-4 md:size-6" },
+  ui: { leadingIcon: "size-6" },
 } as const;
 
-// Smaller on mobile, where the photo is small too: a 28px disc inside a 40px tap area, the
-// difference being transparent padding that the background does not paint. The tap areas
-// overlap slightly so the two discs stay 8px apart.
 const ARROW_CLASS = [
-  "static translate-y-0 size-10 justify-center rounded-full bg-clip-content p-1.5 -mx-0.5",
-  "md:mx-0 md:size-10 md:bg-clip-border md:p-0",
-  // The blur covers the whole button, padding included, so it is kept for desktop only, where
-  // the button and the disc are the same size.
-  "bg-arc-grey-950/50 text-primary-500 md:backdrop-blur-xs",
+  "static translate-y-0 size-10 justify-center rounded-full p-0",
+  "bg-arc-grey-950/50 text-primary-500 backdrop-blur-xs",
   "hover:bg-arc-grey-950/70 hover:text-primary-400 active:text-primary-600",
 ].join(" ");
 
 /**
- * Arrows show on hover or keyboard focus. They stay visible on small screens and on
+ * No arrows on mobile, where the carousel plays on its own and a swipe still changes the
+ * photo. From tablet width up, they show on hover or keyboard focus, and stay visible on
  * devices that cannot hover.
  */
 const ARROWS_VISIBILITY = [
-  "transition-opacity duration-200 md:[@media(hover:hover)]:opacity-0",
-  "md:group-hover/media:opacity-100 md:group-focus-within/media:opacity-100",
+  "hidden md:flex",
+  "transition-opacity duration-200 [@media(hover:hover)]:opacity-0",
+  "group-hover/media:opacity-100 group-focus-within/media:opacity-100",
 ].join(" ");
 
 const firstImage = computed(() => {
@@ -99,7 +110,7 @@ const carouselUi = computed(() => {
     item: "ps-0",
     // Both arrows sit side by side in one corner, above the story title.
     arrows: [
-      "absolute z-20 m-1 flex md:m-3 md:gap-2",
+      "absolute z-20 m-3 gap-2",
       ARROWS_VISIBILITY,
       props.arrowsClass,
     ].join(" "),
