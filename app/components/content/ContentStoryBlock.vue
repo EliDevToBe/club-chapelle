@@ -160,8 +160,8 @@ const VARIANT_UI: Record<ContentStoryVariant, VariantUi> = {
   },
 };
 
-const AUTOPLAY_BASE_DELAY_MS = 5000;
-const AUTOPLAY_DELAY_STEP_MS = 700;
+const AUTOPLAY_BASE_DELAY_MS = 4800;
+const AUTOPLAY_DELAY_STEP_MS = 350;
 const AUTOPLAY_DELAY_STEPS = 3;
 
 const RATIO_CLASSES: Record<ContentImageRatio, string> = {
