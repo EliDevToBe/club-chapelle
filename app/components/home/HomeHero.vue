@@ -43,7 +43,7 @@ const ui = {
   // Mobile: one column where the photo slides up under the title, as the desktop overlap does.
   // --hero-title is the mobile title size, sized from the width between the gutters so "LES ARCHERS",
   // the longest line, fits with a little room to spare. The photo's overlap is derived from it.
-  grid: "flex flex-col gap-10 md:grid md:grid-cols-6 md:gap-x-2.5 [--hero-title:min((100vw_-_2*var(--container-gutter))/7.2,3.75rem)]",
+  grid: "flex flex-col gap-10 md:grid md:grid-cols-6 md:gap-x-2.5 [--hero-title:min((100vw_-_2*var(--container-gutter))/6.5,3.75rem)]",
   // On mobile the column dissolves so the title, photo and welcome text can be ordered apart.
   textColumn:
     "max-md:contents relative z-10 flex flex-col gap-10 md:col-span-3 md:row-start-1 md:gap-16 md:pt-20",
