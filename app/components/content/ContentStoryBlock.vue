@@ -13,6 +13,7 @@
           :image-class="[ui.image, aspectClass, variantUi.imageEffect ?? '']"
           :slide-anchor-class="variantUi.slideAnchor"
           :arrows-class="variantUi.arrows"
+          :autoplay-delay="autoplayDelay"
         />
       </figure>
 
@@ -159,6 +160,10 @@ const VARIANT_UI: Record<ContentStoryVariant, VariantUi> = {
   },
 };
 
+const AUTOPLAY_BASE_DELAY_MS = 4500;
+const AUTOPLAY_DELAY_STEP_MS = 700;
+const AUTOPLAY_DELAY_STEPS = 3;
+
 const RATIO_CLASSES: Record<ContentImageRatio, string> = {
   portrait: "aspect-[4/5]",
   square: "aspect-square",
@@ -179,6 +184,17 @@ const variantUi = computed(() => {
 
 const isCarousel = computed(() => {
   return props.story.images.length > 1;
+});
+
+/**
+ * Neighbouring stories wait a different time between slides, so carousels on screen together
+ * do not all move at once.
+ */
+const autoplayDelay = computed(() => {
+  return (
+    AUTOPLAY_BASE_DELAY_MS +
+    (props.index % AUTOPLAY_DELAY_STEPS) * AUTOPLAY_DELAY_STEP_MS
+  );
 });
 
 const aspectClass = computed(() => {

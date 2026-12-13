@@ -2,6 +2,7 @@
   <div class="group/media">
     <UCarousel
       v-if="images.length > 1"
+      ref="carousel"
       v-slot="{ item }"
       loop
       arrows
@@ -12,6 +13,8 @@
       :next="ARROW_BUTTON"
       :items="images"
       :ui="carouselUi"
+      :autoplay="autoplay"
+      :duration="duration"
     >
       <img
         :src="item.src"
@@ -39,6 +42,10 @@
 
 <script setup lang="ts">
 import type { ContentImage } from "~/components/content/content-story";
+import {
+  type AutoplayCarouselHandle,
+  useViewportAutoplay,
+} from "~/composables/useViewportAutoplay";
 
 const props = defineProps<{
   /** One image is shown as is; several become a carousel with arrows. */
@@ -52,7 +59,12 @@ const props = defineProps<{
   slideAnchorClass: string;
   /** Corner of the photo that holds the arrows, kept clear of the story title. */
   arrowsClass: string;
+  /** Time each slide stays before the carousel moves on, while it is on screen. */
+  autoplayDelay: number;
 }>();
+
+const carousel = useTemplateRef<AutoplayCarouselHandle>("carousel");
+const { autoplay, duration } = useViewportAutoplay(carousel, props.autoplayDelay);
 
 const ui = {
   // Carousel photos are shown whole inside the frame, whatever their ratio; a single photo fills it.
