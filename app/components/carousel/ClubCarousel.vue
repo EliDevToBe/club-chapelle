@@ -1,13 +1,15 @@
 <template>
   <div :class="ui.root">
     <UCarousel
+      ref="carousel"
       v-slot="{ item }"
       loop
       dots
       wheel-gestures
       :ui="{ container: 'ms-0', item: 'ps-0' }"
       :items="carouselItems"
-      :autoplay="autoplayOptions"
+      :autoplay="autoplay"
+      :duration="duration"
     >
       <img
         v-if="isCarouselSlide(item)"
@@ -24,23 +26,18 @@
 </template>
 
 <script setup lang="ts">
-import { usePreferredReducedMotion } from "@vueuse/core";
 import { usePublicWebsiteConfig } from "~/composables/usePublicWebsiteConfig";
+import {
+  type AutoplayCarouselHandle,
+  useViewportAutoplay,
+} from "~/composables/useViewportAutoplay";
 
 const { publicCarouselConfigData } = usePublicWebsiteConfig();
 
 const AUTOPLAY_DELAY_MS = 4500;
 
-const prefersReducedMotion = usePreferredReducedMotion();
-
-/** No autoplay when the visitor prefers reduced motion. */
-const autoplayOptions = computed(() => {
-  if (prefersReducedMotion.value === "reduce") {
-    return false;
-  }
-
-  return { delay: AUTOPLAY_DELAY_MS };
-});
+const carousel = useTemplateRef<AutoplayCarouselHandle>("carousel");
+const { autoplay, duration } = useViewportAutoplay(carousel, AUTOPLAY_DELAY_MS);
 
 type CarouselSlide = {
   src: string;
