@@ -32,6 +32,8 @@ export const UNDERLINE_MARK = "underline" as const;
 export const HIGHLIGHT_MARK = "highlight" as const;
 export const TEXT_COLOR_MARK = "textColor" as const;
 export const NON_BREAKING_SPACE = "\u00A0";
+/** Invisible; forbids a line break on either side of it. */
+export const WORD_JOINER = "\u2060";
 export const NON_BREAKING_SPACE_ACTION = "nonBreakingSpace" as const;
 
 export const HighlightMark = Mark.create({
@@ -115,30 +117,42 @@ export const SingleLineKeymap = Extension.create({
   },
 });
 
-type SpaceSwap = {
-  position: number;
-  replacement: string;
+type BindingEdit = {
+  from: number;
+  to: number;
+  text: string;
+};
+
+type BindingEdits = {
+  /** `true` when the edits bind the words, `false` when they unbind them. */
+  binds: boolean;
+  edits: BindingEdit[];
 };
 
 /**
- * The spaces to swap in the selection: when it holds any ordinary space, every
- * ordinary space becomes non-breaking; otherwise its non-breaking spaces become
- * ordinary again. The same button therefore binds words and unbinds them.
+ * What binding the selected words changes. A space becomes non-breaking; a
+ * hyphen gets a word joiner after it, since browsers otherwise break after
+ * hyphens (« fair- / play ») and the site font has no non-breaking hyphen glyph.
+ * When the selection holds anything still breakable, the edits bind it;
+ * otherwise they undo the binding, so the same button binds and unbinds.
+ * Edits are in reading order.
  */
-export const findSpaceSwaps = (
+export const findBindingEdits = (
   doc: ProseMirrorNode,
   from: number,
   to: number,
-): SpaceSwap[] => {
-  const ordinarySpaces: number[] = [];
-  const nonBreakingSpaces: number[] = [];
+): BindingEdits => {
+  const bindEdits: BindingEdit[] = [];
+  const unbindEdits: BindingEdit[] = [];
 
   doc.nodesBetween(from, to, (node, nodePosition) => {
     if (!node.isText || !node.text) {
       return;
     }
 
-    Array.from(node.text).forEach((character, offset) => {
+    const characters = Array.from(node.text);
+
+    characters.forEach((character, offset) => {
       const position = nodePosition + offset;
 
       if (position < from || position >= to) {
@@ -146,34 +160,35 @@ export const findSpaceSwaps = (
       }
 
       if (character === " ") {
-        ordinarySpaces.push(position);
+        bindEdits.push({
+          from: position,
+          to: position + 1,
+          text: NON_BREAKING_SPACE,
+        });
       } else if (character === NON_BREAKING_SPACE) {
-        nonBreakingSpaces.push(position);
+        unbindEdits.push({ from: position, to: position + 1, text: " " });
+      } else if (character === "-" && characters[offset + 1] !== WORD_JOINER) {
+        bindEdits.push({
+          from: position + 1,
+          to: position + 1,
+          text: WORD_JOINER,
+        });
+      } else if (character === WORD_JOINER) {
+        unbindEdits.push({ from: position, to: position + 1, text: "" });
       }
     });
   });
 
-  if (ordinarySpaces.length > 0) {
-    return ordinarySpaces.map((position) => {
-      return { position, replacement: NON_BREAKING_SPACE };
-    });
-  }
-
-  return nonBreakingSpaces.map((position) => {
-    return { position, replacement: " " };
-  });
+  return bindEdits.length > 0
+    ? { binds: true, edits: bindEdits }
+    : { binds: false, edits: unbindEdits };
 };
 
-const selectionHasOnlyNonBreakingSpaces = (state: EditorState): boolean => {
+const selectionIsBound = (state: EditorState): boolean => {
   const { from, to } = state.selection;
-  const swaps = findSpaceSwaps(state.doc, from, to);
+  const { binds, edits } = findBindingEdits(state.doc, from, to);
 
-  return (
-    swaps.length > 0 &&
-    swaps.every((swap) => {
-      return swap.replacement === " ";
-    })
-  );
+  return !binds && edits.length > 0;
 };
 
 /** Positions of the non-breaking spaces, so the editor can show where they are. */
@@ -209,8 +224,9 @@ const nonBreakingSpaceDecorations = (doc: ProseMirrorNode): DecorationSet => {
 /**
  * Non-breaking spaces keep words on the same line (« de tir à l’arc »). They are
  * stored as plain characters in the text, so the stored format is unchanged.
- * Mod-Shift-Space types one; the toolbar binds or unbinds the selected words;
- * in the editor each one is marked so an Admin can see where they are.
+ * Mod-Shift-Space types one; the toolbar binds or unbinds the selected words
+ * (see `findBindingEdits`); in the editor each non-breaking space is marked so
+ * an Admin can see where they are.
  */
 export const NonBreakingSpace = Extension.create({
   name: NON_BREAKING_SPACE_ACTION,
@@ -386,7 +402,7 @@ export const richTextToolbarHandlers = {
     canExecute: (editor: Editor) => {
       const { from, to } = editor.state.selection;
 
-      return findSpaceSwaps(editor.state.doc, from, to).length > 0;
+      return findBindingEdits(editor.state.doc, from, to).edits.length > 0;
     },
     execute: (editor: Editor) => {
       return editor
@@ -394,17 +410,23 @@ export const richTextToolbarHandlers = {
         .focus()
         .command(({ tr, state }) => {
           const { from, to } = state.selection;
+          const { edits } = findBindingEdits(state.doc, from, to);
 
-          // One character for another: positions stay valid and marks are kept.
-          for (const swap of findSpaceSwaps(state.doc, from, to)) {
-            tr.insertText(swap.replacement, swap.position, swap.position + 1);
+          // Last edit first, so the positions of the earlier ones still hold.
+          // insertText keeps the marks of the text around each edit.
+          for (const edit of [...edits].reverse()) {
+            if (edit.text) {
+              tr.insertText(edit.text, edit.from, edit.to);
+            } else {
+              tr.delete(edit.from, edit.to);
+            }
           }
 
           return true;
         });
     },
     isActive: (editor: Editor) => {
-      return selectionHasOnlyNonBreakingSpaces(editor.state);
+      return selectionIsBound(editor.state);
     },
   },
   [HIGHLIGHT_MARK]: {

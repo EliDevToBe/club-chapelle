@@ -12,6 +12,7 @@ import {
   richParagraphsToTiptapDoc,
   richTextToolbarHandlers,
   tiptapDocToRichParagraphs,
+  WORD_JOINER,
 } from "~/utils/rich-text-editor";
 import type { RichParagraph as RichParagraphContent } from "~~/shared/website/rich-text.schema";
 
@@ -239,6 +240,24 @@ describe("non-breaking spaces in the editor", () => {
         { text: `tir${NON_BREAKING_SPACE}à l’arc`, bold: true },
       ],
     ]);
+  });
+
+  it("keeps a hyphenated word whole, and frees it again", () => {
+    editor.commands.setContent(
+      richParagraphsToTiptapDoc([[{ text: "entraide et fair-play" }]]),
+    );
+    selectText(9, 21);
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([
+      [{ text: `entraide et${NON_BREAKING_SPACE}fair-${WORD_JOINER}play` }],
+    ]);
+    expect(nonBreaking.isActive(editor)).toBe(true);
+
+    selectText(9, 22);
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([[{ text: "entraide et fair-play" }]]);
   });
 
   it("is unavailable when the selection has no space", () => {
