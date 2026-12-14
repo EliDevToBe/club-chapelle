@@ -8,6 +8,13 @@ import type { TextColorPreset } from "~~/shared/website/rich-text.schema";
 export const RICH_TEXT_HIGHLIGHT_CLASS =
   "bg-primary/15 text-highlighted box-decoration-clone";
 
+/**
+ * Editor only: a faint dot over each non-breaking space, so an Admin can see
+ * where words are bound. Positioned absolutely, so it does not move the text.
+ */
+export const NON_BREAKING_SPACE_MARKER_CLASS =
+  "relative after:pointer-events-none after:absolute after:inset-x-0 after:text-center after:text-dimmed after:content-['·']";
+
 export const RICH_TEXT_BOLD_CLASS = "font-bold";
 
 export const RICH_TEXT_ITALIC_CLASS = "italic";

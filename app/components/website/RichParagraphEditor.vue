@@ -38,6 +38,8 @@ import RichTextLinkPopover from "~/components/website/RichTextLinkPopover.vue";
 import {
   HighlightMark,
   isAllowedLinkHref,
+  NON_BREAKING_SPACE_ACTION,
+  NonBreakingSpace,
   richParagraphsToTiptapDoc,
   richTextToolbarHandlers,
   SingleLineKeymap,
@@ -105,6 +107,7 @@ const ui = {
     highlight: "Surligner",
     color: "Couleur du texte",
     defaultColor: "Couleur par défaut",
+    nonBreakingSpace: "Ne pas couper entre ces mots (Ctrl+Maj+Espace)",
   },
 };
 
@@ -149,8 +152,8 @@ const starterKit = {
 } as const;
 
 const extensions = props.singleLine
-  ? [HighlightMark, TextColorMark, SingleLineKeymap]
-  : [HighlightMark, TextColorMark];
+  ? [HighlightMark, TextColorMark, NonBreakingSpace, SingleLineKeymap]
+  : [HighlightMark, TextColorMark, NonBreakingSpace];
 
 const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
   [
@@ -181,6 +184,12 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
       icon: "i-ph-highlighter-circle-bold",
       "aria-label": ui.copy.highlight,
       tooltip: { text: ui.copy.highlight },
+    },
+    {
+      kind: NON_BREAKING_SPACE_ACTION,
+      icon: "i-ph-arrows-in-line-horizontal-bold",
+      "aria-label": ui.copy.nonBreakingSpace,
+      tooltip: { text: ui.copy.nonBreakingSpace },
     },
   ],
   [

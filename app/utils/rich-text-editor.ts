@@ -5,7 +5,11 @@ import {
   Mark,
   mergeAttributes,
 } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
+  NON_BREAKING_SPACE_MARKER_CLASS,
   RICH_TEXT_HIGHLIGHT_CLASS,
   TEXT_COLOR_PRESET_OPTIONS,
 } from "~/utils/rich-text-styles";
@@ -27,6 +31,8 @@ export const LINK_MARK = "link" as const;
 export const UNDERLINE_MARK = "underline" as const;
 export const HIGHLIGHT_MARK = "highlight" as const;
 export const TEXT_COLOR_MARK = "textColor" as const;
+export const NON_BREAKING_SPACE = "\u00A0";
+export const NON_BREAKING_SPACE_ACTION = "nonBreakingSpace" as const;
 
 export const HighlightMark = Mark.create({
   name: HIGHLIGHT_MARK,
@@ -106,6 +112,128 @@ export const SingleLineKeymap = Extension.create({
     };
 
     return { Enter: ignore, "Shift-Enter": ignore, "Mod-Enter": ignore };
+  },
+});
+
+type SpaceSwap = {
+  position: number;
+  replacement: string;
+};
+
+/**
+ * The spaces to swap in the selection: when it holds any ordinary space, every
+ * ordinary space becomes non-breaking; otherwise its non-breaking spaces become
+ * ordinary again. The same button therefore binds words and unbinds them.
+ */
+export const findSpaceSwaps = (
+  doc: ProseMirrorNode,
+  from: number,
+  to: number,
+): SpaceSwap[] => {
+  const ordinarySpaces: number[] = [];
+  const nonBreakingSpaces: number[] = [];
+
+  doc.nodesBetween(from, to, (node, nodePosition) => {
+    if (!node.isText || !node.text) {
+      return;
+    }
+
+    Array.from(node.text).forEach((character, offset) => {
+      const position = nodePosition + offset;
+
+      if (position < from || position >= to) {
+        return;
+      }
+
+      if (character === " ") {
+        ordinarySpaces.push(position);
+      } else if (character === NON_BREAKING_SPACE) {
+        nonBreakingSpaces.push(position);
+      }
+    });
+  });
+
+  if (ordinarySpaces.length > 0) {
+    return ordinarySpaces.map((position) => {
+      return { position, replacement: NON_BREAKING_SPACE };
+    });
+  }
+
+  return nonBreakingSpaces.map((position) => {
+    return { position, replacement: " " };
+  });
+};
+
+const selectionHasOnlyNonBreakingSpaces = (state: EditorState): boolean => {
+  const { from, to } = state.selection;
+  const swaps = findSpaceSwaps(state.doc, from, to);
+
+  return (
+    swaps.length > 0 &&
+    swaps.every((swap) => {
+      return swap.replacement === " ";
+    })
+  );
+};
+
+/** Positions of the non-breaking spaces, so the editor can show where they are. */
+export const findNonBreakingSpaces = (doc: ProseMirrorNode): number[] => {
+  const positions: number[] = [];
+
+  doc.descendants((node, nodePosition) => {
+    if (!node.isText || !node.text) {
+      return;
+    }
+
+    Array.from(node.text).forEach((character, offset) => {
+      if (character === NON_BREAKING_SPACE) {
+        positions.push(nodePosition + offset);
+      }
+    });
+  });
+
+  return positions;
+};
+
+const nonBreakingSpaceDecorations = (doc: ProseMirrorNode): DecorationSet => {
+  return DecorationSet.create(
+    doc,
+    findNonBreakingSpaces(doc).map((position) => {
+      return Decoration.inline(position, position + 1, {
+        class: NON_BREAKING_SPACE_MARKER_CLASS,
+      });
+    }),
+  );
+};
+
+/**
+ * Non-breaking spaces keep words on the same line (« de tir à l’arc »). They are
+ * stored as plain characters in the text, so the stored format is unchanged.
+ * Mod-Shift-Space types one; the toolbar binds or unbinds the selected words;
+ * in the editor each one is marked so an Admin can see where they are.
+ */
+export const NonBreakingSpace = Extension.create({
+  name: NON_BREAKING_SPACE_ACTION,
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-Shift-Space": () => {
+        return this.editor.commands.insertContent(NON_BREAKING_SPACE);
+      },
+    };
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("nonBreakingSpaceMarkers"),
+        props: {
+          decorations: (state) => {
+            return nonBreakingSpaceDecorations(state.doc);
+          },
+        },
+      }),
+    ];
   },
 });
 
@@ -254,6 +382,31 @@ export const richParagraphsToTiptapDoc = (
 
 /** Toolbar actions for the custom marks, in the shape `UEditor` expects. */
 export const richTextToolbarHandlers = {
+  [NON_BREAKING_SPACE_ACTION]: {
+    canExecute: (editor: Editor) => {
+      const { from, to } = editor.state.selection;
+
+      return findSpaceSwaps(editor.state.doc, from, to).length > 0;
+    },
+    execute: (editor: Editor) => {
+      return editor
+        .chain()
+        .focus()
+        .command(({ tr, state }) => {
+          const { from, to } = state.selection;
+
+          // One character for another: positions stay valid and marks are kept.
+          for (const swap of findSpaceSwaps(state.doc, from, to)) {
+            tr.insertText(swap.replacement, swap.position, swap.position + 1);
+          }
+
+          return true;
+        });
+    },
+    isActive: (editor: Editor) => {
+      return selectionHasOnlyNonBreakingSpaces(editor.state);
+    },
+  },
   [HIGHLIGHT_MARK]: {
     canExecute: (editor: Editor) => {
       return editor.can().toggleMark(HIGHLIGHT_MARK);
