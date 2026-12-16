@@ -1,0 +1,47 @@
+/**
+ * The featured event's uploaded picture. There is only ever one: each upload
+ * replaces it at the same Sirv path, `/marketing/promotion_picture.<ext>`, at the
+ * root of the Sirv account (outside the carousel gallery folder).
+ */
+export const PROMOTION_PICTURE_DIRECTORY = "/marketing";
+
+/** Admin only: POST the picture as multipart form data. */
+export const PROMOTION_PICTURE_UPLOAD_ENDPOINT =
+  "/api/admin/website-config/featured-event/picture";
+
+export const PROMOTION_PICTURE_BASENAME = "promotion_picture";
+
+/** 5 MiB: enough for a sharp photo at the section's size. */
+export const PROMOTION_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+
+/** Multipart field the picture is sent in. */
+export const PROMOTION_PICTURE_FIELD = "file";
+
+export const PROMOTION_PICTURE_FORMATS = [
+  { extension: "jpg", contentType: "image/jpeg" },
+  { extension: "png", contentType: "image/png" },
+  { extension: "webp", contentType: "image/webp" },
+] as const;
+
+export type PromotionPictureExtension =
+  (typeof PROMOTION_PICTURE_FORMATS)[number]["extension"];
+
+/** For the file input's `accept` attribute. */
+export const PROMOTION_PICTURE_ACCEPT = PROMOTION_PICTURE_FORMATS.map(
+  (format) => {
+    return format.contentType;
+  },
+).join(",");
+
+export const isAcceptedPromotionPictureType = (
+  contentType: string,
+): boolean => {
+  return PROMOTION_PICTURE_FORMATS.some((format) => {
+    return format.contentType === contentType;
+  });
+};
+
+export type PromotionPictureUploadResponse = {
+  /** CDN URL with a version parameter, so browsers fetch the new file. */
+  url: string;
+};

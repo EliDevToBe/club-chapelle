@@ -66,6 +66,9 @@ export const API_ERROR_REASON = {
     invalid_text_section: "invalid_text_section",
     invalid_tarifs: "invalid_tarifs",
     invalid_featured_event: "invalid_featured_event",
+    invalid_picture: "invalid_picture",
+    picture_too_large: "picture_too_large",
+    picture_upload_failed: "picture_upload_failed",
   },
   contact: {
     recipient_not_configured: "contact_recipient_not_configured",
@@ -137,6 +140,9 @@ export const API_ERROR_STATUS: Record<ApiErrorReason, number> = {
   invalid_text_section: 400,
   invalid_tarifs: 400,
   invalid_featured_event: 400,
+  invalid_picture: 400,
+  picture_too_large: 413,
+  picture_upload_failed: 502,
   contact_recipient_not_configured: 500,
   invalid_form_data: 400,
 };
