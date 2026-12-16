@@ -20,11 +20,12 @@ type FeaturedEventBackgroundStyle = {
 };
 
 /**
- * The texture is tiled at its own size under a 20% black layer: white text
- * then reaches about 5:1 on average, and 4.5:1 on its lightest grain.
+ * The texture is tiled at its own size, in its own colours: the brand orange is
+ * kept as supplied, with no darkening layer. White text on it is about 3.3:1 on
+ * average and 3:1 on its lightest grain, below the 4.5:1 AA level for body text.
  */
 const ORANGE_TEXTURE_CLASS =
-  "bg-[linear-gradient(rgb(0_0_0/0.2),rgb(0_0_0/0.2)),url('/textures/orange-texture250.webp')] bg-repeat bg-size-[125px_125px]";
+  "bg-[url('/textures/orange-texture250.webp')] bg-repeat bg-size-[125px_125px]";
 
 export const FEATURED_EVENT_BACKGROUND_STYLES: Record<
   FeaturedEventBackground,
