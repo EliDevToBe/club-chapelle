@@ -85,7 +85,7 @@ beforeEach(() => {
     title: "T.E.A.M",
     image_url: "https://example.com/team.png",
     image_alt: "Logo du tournoi",
-    paragraphs: ["Inscriptions bientôt ouvertes."],
+    paragraphs: [[{ text: "Inscriptions bientôt ouvertes." }]],
     cta_label: "Infos & mandat",
     cta_url: "/mandat.pdf",
   };

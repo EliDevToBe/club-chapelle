@@ -1,5 +1,10 @@
 <template>
-  <SiteSection v-if="featuredEvent.enabled || isAdmin" id="evenement" tone="white">
+  <SiteSection
+    v-if="featuredEvent.enabled || isAdmin"
+    id="evenement"
+    tone="white"
+    :class="ui.section"
+  >
     <div :class="ui.root">
       <div v-if="isAdmin && !isEditing" :class="ui.adminBar">
         <span v-if="!featuredEvent.enabled" :class="ui.hiddenNotice">
@@ -20,7 +25,11 @@
         <USwitch v-model="formState.enabled" :label="ui.copy.enabled" />
 
         <UFormField :label="ui.copy.title" required>
-          <UInput v-model="formState.title" :disabled="isSaving" class="w-full" />
+          <UInput
+            v-model="formState.title"
+            :disabled="isSaving"
+            class="w-full"
+          />
         </UFormField>
 
         <div :class="ui.formRow">
@@ -33,26 +42,36 @@
             />
           </UFormField>
           <UFormField :label="ui.copy.imageAlt">
-            <UInput v-model="formState.image_alt" :disabled="isSaving" class="w-full" />
+            <UInput
+              v-model="formState.image_alt"
+              :disabled="isSaving"
+              class="w-full"
+            />
           </UFormField>
         </div>
 
         <UFormField :label="ui.copy.paragraphs" :hint="ui.copy.paragraphsHint">
-          <UTextarea
-            v-model="formState.paragraphsText"
-            :rows="4"
-            autoresize
+          <RichParagraphEditor
+            v-model="formState.paragraphs"
             :disabled="isSaving"
-            class="w-full"
+            :aria-label="ui.copy.paragraphs"
           />
         </UFormField>
 
         <div :class="ui.formRow">
           <UFormField :label="ui.copy.ctaLabel">
-            <UInput v-model="formState.cta_label" :disabled="isSaving" class="w-full" />
+            <UInput
+              v-model="formState.cta_label"
+              :disabled="isSaving"
+              class="w-full"
+            />
           </UFormField>
           <UFormField :label="ui.copy.ctaUrl" :hint="ui.copy.ctaUrlHint">
-            <UInput v-model="formState.cta_url" :disabled="isSaving" class="w-full" />
+            <UInput
+              v-model="formState.cta_url"
+              :disabled="isSaving"
+              class="w-full"
+            />
           </UFormField>
         </div>
 
@@ -91,12 +110,11 @@
 
         <div :class="ui.body">
           <ContentTextWrapper :class="ui.text">
-            <p
+            <RichParagraph
               v-for="(paragraph, paragraphIndex) in featuredEvent.paragraphs"
               :key="`featured-paragraph-${paragraphIndex}`"
-            >
-              {{ paragraph }}
-            </p>
+              :paragraph="paragraph"
+            />
           </ContentTextWrapper>
 
           <ChapButton
@@ -105,7 +123,7 @@
             :target="isExternalLink ? '_blank' : undefined"
             :label="featuredEvent.cta_label"
             variant="outline"
-            additional-class="w-fit"
+            :additional-class="ui.cta"
           />
         </div>
       </div>
@@ -117,6 +135,7 @@
 import ContentTextWrapper from "~/components/layout/ContentTextWrapper.vue";
 import SiteSection from "~/components/layout/SiteSection.vue";
 import ChapButton from "~/components/ui/ChapButton.vue";
+import RichParagraph from "~/components/website/RichParagraph.vue";
 import { useChapToast } from "~/composables/useChapToasts";
 import { useFeaturedEvent } from "~/composables/useFeaturedEvent";
 import { useZod } from "~/composables/useZod";
@@ -124,22 +143,25 @@ import {
   type FeaturedEvent,
   parseFeaturedEvent,
 } from "~~/shared/website/featured-event.schema";
+import { cloneRichParagraphs } from "~~/shared/website/rich-text.schema";
 
-type FeaturedEventFormState = Omit<FeaturedEvent, "paragraphs"> & {
-  /** Paragraphs are edited as one text, separated by a blank line. */
-  paragraphsText: string;
-};
-
-const PARAGRAPH_SEPARATOR = "\n\n";
+// The TipTap editor is only downloaded once an Admin starts editing.
+const RichParagraphEditor = defineAsyncComponent(() => {
+  return import("~/components/website/RichParagraphEditor.vue");
+});
 
 const ui = {
+  // POC: 100×100 orange texture tiled across the whole band.
+  section:
+    "bg-[url('/textures/orange-texture.webp')] bg-repeat bg-size-[100px_100px]",
   root: "relative",
   adminBar: "absolute -top-10 right-0 flex items-center gap-3",
   hiddenNotice: "text-sm text-muted",
   grid: "grid grid-cols-1 items-center gap-10 md:grid-cols-6 md:gap-x-2.5",
   image: "w-full max-h-96 object-contain md:col-span-3",
   body: "flex flex-col gap-6 md:col-span-3 md:col-start-4 lg:col-span-2 lg:col-start-5",
-  text: "text-primary font-medium",
+  text: "text-white font-medium",
+  cta: "w-fit text-white ring-white hover:bg-white/10",
   form: "flex flex-col gap-4 max-w-3xl",
   formRow: "grid grid-cols-1 gap-4 sm:grid-cols-2",
   formActions: "flex justify-end gap-2 pt-2",
@@ -152,7 +174,7 @@ const ui = {
     imageUrlHint: "https://…",
     imageAlt: "Description de l'image",
     paragraphs: "Texte",
-    paragraphsHint: "Une ligne vide sépare les paragraphes",
+    paragraphsHint: "Entrée commence un nouveau paragraphe",
     ctaLabel: "Libellé du bouton",
     ctaUrl: "Lien du bouton",
     ctaUrlHint: "https://… ou /chemin",
@@ -175,12 +197,12 @@ const { featuredEvent, saveFeaturedEvent, isSaving, pending } =
   await useFeaturedEvent({ asAdmin: isAdmin.value === true });
 
 const isEditing = ref(false);
-const formState = reactive<FeaturedEventFormState>({
+const formState = reactive<FeaturedEvent>({
   enabled: true,
   title: "",
   image_url: "",
   image_alt: "",
-  paragraphsText: "",
+  paragraphs: [],
   cta_label: "",
   cta_url: "",
 });
@@ -194,7 +216,7 @@ const hydrateForm = (event: FeaturedEvent): void => {
   formState.title = event.title;
   formState.image_url = event.image_url;
   formState.image_alt = event.image_alt;
-  formState.paragraphsText = event.paragraphs.join(PARAGRAPH_SEPARATOR);
+  formState.paragraphs = cloneRichParagraphs(event.paragraphs);
   formState.cta_label = event.cta_label;
   formState.cta_url = event.cta_url;
 };
@@ -218,7 +240,7 @@ const saveEdit = async (): Promise<void> => {
       title: formState.title,
       image_url: formState.image_url,
       image_alt: formState.image_alt,
-      paragraphs: formState.paragraphsText.split(/\n\s*\n/),
+      paragraphs: formState.paragraphs,
       cta_label: formState.cta_label,
       cta_url: formState.cta_url,
     });

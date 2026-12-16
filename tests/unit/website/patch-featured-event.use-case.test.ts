@@ -10,7 +10,7 @@ const nextFeaturedEvent = {
   title: "T.E.A.M 2027",
   image_url: "https://example.com/team.jpg",
   image_alt: "Équipes sur le pas de tir",
-  paragraphs: ["Inscriptions ouvertes."],
+  paragraphs: [[{ text: "Inscriptions ouvertes." }]],
   cta_label: "Voir le mandat",
   cta_url: "/documents/mandat-team.pdf",
 };

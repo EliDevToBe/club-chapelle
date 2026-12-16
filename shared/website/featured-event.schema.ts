@@ -7,13 +7,19 @@ import {
   absoluteHttpUrlSchema,
   siteRelativePathSchema,
 } from "~~/shared/website/link-url.schema";
+import {
+  cloneRichParagraphs,
+  prepareRichParagraphs,
+  type RichParagraph,
+  richParagraphSchema,
+} from "~~/shared/website/rich-text.schema";
 
 export type FeaturedEvent = {
   enabled: boolean;
   title: string;
   image_url: string;
   image_alt: string;
-  paragraphs: string[];
+  paragraphs: RichParagraph[];
   cta_label: string;
   cta_url: string;
 };
@@ -64,7 +70,7 @@ export const featuredEventSchema = z.object({
   title: z.string().min(1, "Le titre est requis"),
   image_url: featuredEventImageUrlSchema,
   image_alt: z.string(),
-  paragraphs: z.array(z.string().min(1, "Un paragraphe ne peut être vide")),
+  paragraphs: z.array(richParagraphSchema),
   cta_label: z.string(),
   cta_url: featuredEventCtaUrlSchema,
 });
@@ -73,16 +79,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === "object" && value !== null;
 };
 
-const prepareParagraphs = (raw: unknown[]): string[] => {
-  const paragraphs: string[] = [];
-  for (const entry of raw) {
-    const paragraph = asNonEmptyString(entry);
-    if (paragraph !== null) {
-      paragraphs.push(paragraph);
-    }
-  }
-
-  return paragraphs;
+/** Plain-string paragraphs (the pre-rich-text format) become unformatted runs. */
+const prepareParagraphs = (raw: unknown[]): RichParagraph[] => {
+  return prepareRichParagraphs(raw);
 };
 
 const prepareFeaturedEventRecord = (
@@ -113,7 +112,7 @@ export const cloneFeaturedEvent = (value: FeaturedEvent): FeaturedEvent => {
     title: value.title,
     image_url: value.image_url,
     image_alt: value.image_alt,
-    paragraphs: [...value.paragraphs],
+    paragraphs: cloneRichParagraphs(value.paragraphs),
     cta_label: value.cta_label,
     cta_url: value.cta_url,
   };
