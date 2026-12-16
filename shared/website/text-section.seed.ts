@@ -10,7 +10,7 @@ export const DEFAULT_HOMEPAGE_WELCOME: TextSection = {
   paragraphs: [
     [
       {
-        text: "Nous sommes un club de tir à l’arc à Paris 18e arrondissement affilié à la Fédération Française de Tir à l’Arc.",
+        text: "Nous sommes un club de tir à l’arc à Paris 18e arrondissement affilié à la Fédération Française de\u00A0Tir\u00A0à\u00A0l’Arc.",
       },
     ],
     [
@@ -20,7 +20,7 @@ export const DEFAULT_HOMEPAGE_WELCOME: TextSection = {
     ],
     [
       {
-        text: "Le club compte une cinquantaine d’archers·ères de tous âges, compétiteurs ou loisirs. Convivialité, entraide et fair-play sont à l’honneur !",
+        text: "Le club compte une cinquantaine d’archers·ères de tout âge, compétiteurs ou loisirs. Convivialité, entraide et\u00A0fair-\u2060play sont à\u00A0l’honneur\u00A0!",
       },
     ],
   ],

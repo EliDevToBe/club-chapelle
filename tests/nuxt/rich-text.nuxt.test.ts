@@ -1,11 +1,18 @@
 import { mountSuspended } from "@nuxt/test-utils/runtime";
-import { describe, expect, it } from "vitest";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import RichParagraph from "~/components/website/RichParagraph.vue";
 import {
+  findBindingMarks,
   isAllowedLinkHref,
+  NON_BREAKING_SPACE,
+  NonBreakingSpace,
   normaliseLinkInput,
   richParagraphsToTiptapDoc,
+  richTextToolbarHandlers,
   tiptapDocToRichParagraphs,
+  WORD_JOINER,
 } from "~/utils/rich-text-editor";
 import type { RichParagraph as RichParagraphContent } from "~~/shared/website/rich-text.schema";
 
@@ -162,5 +169,118 @@ describe("RichParagraph inline", () => {
 
     expect(wrapper.element.tagName).toBe("SPAN");
     expect(wrapper.text()).toBe("en ligne");
+  });
+});
+
+describe("non-breaking spaces in the editor", () => {
+  const nonBreaking = richTextToolbarHandlers.nonBreakingSpace;
+  let editor: Editor;
+
+  const storedParagraphs = () => {
+    return tiptapDocToRichParagraphs(editor.getJSON());
+  };
+
+  // Positions count the paragraph's opening token, so text offset n is n + 1.
+  const selectText = (fromOffset: number, toOffset: number) => {
+    editor.commands.setTextSelection({
+      from: fromOffset + 1,
+      to: toOffset + 1,
+    });
+  };
+
+  beforeEach(() => {
+    editor = new Editor({
+      extensions: [StarterKit, NonBreakingSpace],
+      content: richParagraphsToTiptapDoc([
+        [{ text: "Un club de " }, { text: "tir à l’arc", bold: true }],
+      ]),
+    });
+  });
+
+  afterEach(() => {
+    editor.destroy();
+  });
+
+  it("binds the selected words, keeping their formatting", () => {
+    selectText(8, 21);
+
+    expect(nonBreaking.canExecute(editor)).toBe(true);
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([
+      [
+        { text: `Un club de${NON_BREAKING_SPACE}` },
+        {
+          text: `tir${NON_BREAKING_SPACE}à${NON_BREAKING_SPACE}l’arc`,
+          bold: true,
+        },
+      ],
+    ]);
+    expect(nonBreaking.isActive(editor)).toBe(true);
+  });
+
+  it("unbinds them when the selection has only non-breaking spaces", () => {
+    selectText(8, 21);
+    nonBreaking.execute(editor).run();
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([
+      [{ text: "Un club de " }, { text: "tir à l’arc", bold: true }],
+    ]);
+    expect(nonBreaking.isActive(editor)).toBe(false);
+  });
+
+  it("leaves spaces outside the selection alone", () => {
+    selectText(8, 15);
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([
+      [
+        { text: `Un club de${NON_BREAKING_SPACE}` },
+        { text: `tir${NON_BREAKING_SPACE}à l’arc`, bold: true },
+      ],
+    ]);
+  });
+
+  it("keeps a hyphenated word whole, and frees it again", () => {
+    editor.commands.setContent(
+      richParagraphsToTiptapDoc([[{ text: "entraide et fair-play" }]]),
+    );
+    selectText(9, 21);
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([
+      [{ text: `entraide et${NON_BREAKING_SPACE}fair-${WORD_JOINER}play` }],
+    ]);
+    expect(nonBreaking.isActive(editor)).toBe(true);
+
+    selectText(9, 22);
+    nonBreaking.execute(editor).run();
+
+    expect(storedParagraphs()).toEqual([[{ text: "entraide et fair-play" }]]);
+  });
+
+  it("is unavailable when the selection has no space", () => {
+    selectText(0, 2);
+
+    expect(nonBreaking.canExecute(editor)).toBe(false);
+  });
+
+  it("finds each non-breaking space so the editor can mark it", () => {
+    selectText(8, 21);
+    nonBreaking.execute(editor).run();
+
+    expect(findBindingMarks(editor.state.doc)).toEqual([11, 15, 17]);
+  });
+
+  it("marks a bound hyphen, not its invisible word joiner", () => {
+    editor.commands.setContent(
+      richParagraphsToTiptapDoc([[{ text: "et fair-play" }]]),
+    );
+    selectText(0, 12);
+    nonBreaking.execute(editor).run();
+
+    // « et », space at offset 2, hyphen at offset 7, joiner at offset 8.
+    expect(findBindingMarks(editor.state.doc)).toEqual([3, 8]);
   });
 });
