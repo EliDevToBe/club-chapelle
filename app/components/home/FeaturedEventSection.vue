@@ -11,7 +11,7 @@
         v-model:enabled="formState.enabled"
         v-model:background="formState.background"
         v-model:title="formState.title"
-        :is-saving="isSaving"
+        :is-saving="isSaving || isUploadingPicture"
         @cancel="requestCancel"
         @save="saveEdit"
       />
@@ -42,7 +42,8 @@
           v-if="isEditing"
           v-model:url="formState.image_url"
           v-model:alt="formState.image_alt"
-          :disabled="isSaving"
+          v-model:pending-file="pendingPicture"
+          :disabled="isSaving || isUploadingPicture"
         />
         <img
           v-else-if="featuredEvent.image_url"
@@ -121,6 +122,8 @@ import { useChapToast } from "~/composables/useChapToasts";
 import { useFeaturedEvent } from "~/composables/useFeaturedEvent";
 import { useZod } from "~/composables/useZod";
 import { FEATURED_EVENT_BACKGROUND_STYLES } from "~/utils/featured-event-backgrounds";
+import { API_ERROR_REASON } from "~~/shared/api-error-reasons";
+import { readApiErrorReason } from "~~/shared/utils/read-api-error.helper";
 import {
   DEFAULT_FEATURED_EVENT_BACKGROUND,
   type FeaturedEvent,
@@ -163,8 +166,13 @@ try {
   // Stay in visitor view if the session cannot be resolved.
 }
 
-const { featuredEvent, saveFeaturedEvent, isSaving, pending } =
-  await useFeaturedEvent({ asAdmin: isAdmin.value === true });
+const {
+  featuredEvent,
+  saveFeaturedEvent,
+  uploadPromotionPicture,
+  isSaving,
+  pending,
+} = await useFeaturedEvent({ asAdmin: isAdmin.value === true });
 
 const isEditing = ref(false);
 const formState = reactive<FeaturedEvent>({
@@ -196,8 +204,16 @@ const editorSurfaceClass = computed((): string => {
 /** Snapshot of the form when editing started, to tell unsaved changes. */
 const savedFormSnapshot = ref("");
 
+/** A picture chosen on this device: uploaded on save, never before. */
+const pendingPicture = ref<File | null>(null);
+const isUploadingPicture = ref(false);
+
 const isDirty = computed((): boolean => {
-  return isEditing.value && JSON.stringify(formState) !== savedFormSnapshot.value;
+  return (
+    isEditing.value &&
+    (pendingPicture.value !== null ||
+      JSON.stringify(formState) !== savedFormSnapshot.value)
+  );
 });
 
 const isDiscardConfirmOpen = ref(false);
@@ -219,12 +235,14 @@ const hydrateForm = (event: FeaturedEvent): void => {
 
 const enterEdit = (): void => {
   hydrateForm(featuredEvent.value);
+  pendingPicture.value = null;
   savedFormSnapshot.value = JSON.stringify(formState);
   isEditing.value = true;
 };
 
 const cancelEdit = (): void => {
   hydrateForm(featuredEvent.value);
+  pendingPicture.value = null;
   isEditing.value = false;
 };
 
@@ -260,11 +278,9 @@ onBeforeRouteLeave(() => {
   return true;
 });
 
-const saveEdit = async (): Promise<void> => {
-  let validatedEvent: FeaturedEvent;
-
+const readFormEvent = (): FeaturedEvent | null => {
   try {
-    validatedEvent = parseFeaturedEvent({
+    return parseFeaturedEvent({
       enabled: formState.enabled,
       background: formState.background,
       title: formState.title,
@@ -284,6 +300,66 @@ const saveEdit = async (): Promise<void> => {
         "Veuillez vérifier que tous les champs sont correctement remplis.",
     });
 
+    return null;
+  }
+};
+
+const pictureUploadErrorMessage = (error: unknown): string => {
+  switch (readApiErrorReason(error)) {
+    case API_ERROR_REASON.website.picture_too_large:
+      return "Image trop lourde : 5 Mo maximum.";
+    case API_ERROR_REASON.website.invalid_picture:
+      return "Format non pris en charge : choisissez un JPEG, PNG ou WebP.";
+    case API_ERROR_REASON.website.sirv_not_configured:
+      return "Le stockage des images n'est pas configuré.";
+    default:
+      return "L'image n'a pas pu être envoyée. L'image en ligne n'a pas changé.";
+  }
+};
+
+/** Uploads the pending picture and puts its URL in the form. */
+const uploadPendingPicture = async (): Promise<boolean> => {
+  const file = pendingPicture.value;
+
+  if (!file) {
+    return true;
+  }
+
+  isUploadingPicture.value = true;
+
+  try {
+    formState.image_url = await uploadPromotionPicture(file);
+    pendingPicture.value = null;
+
+    return true;
+  } catch (uploadError) {
+    console.error(uploadError);
+    addToastError({
+      title: "Échec de l'envoi de l'image",
+      description: pictureUploadErrorMessage(uploadError),
+    });
+
+    return false;
+  } finally {
+    isUploadingPicture.value = false;
+  }
+};
+
+const saveEdit = async (): Promise<void> => {
+  // Check the rest first: a refused form must not replace the live picture.
+  if (!readFormEvent()) {
+    return;
+  }
+
+  const hasPendingPicture = pendingPicture.value !== null;
+
+  if (!(await uploadPendingPicture())) {
+    return;
+  }
+
+  const validatedEvent = readFormEvent();
+
+  if (!validatedEvent) {
     return;
   }
 
@@ -298,7 +374,9 @@ const saveEdit = async (): Promise<void> => {
     console.error(submitError);
     addToastError({
       title: "Échec de mise à jour",
-      description: "L'événement n'a pas pu être enregistré.",
+      description: hasPendingPicture
+        ? "La nouvelle image a été envoyée, mais l'événement n'a pas été enregistré. Réessayez d'enregistrer."
+        : "L'événement n'a pas pu être enregistré.",
     });
   }
 };
