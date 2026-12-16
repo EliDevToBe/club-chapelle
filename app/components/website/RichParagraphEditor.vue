@@ -20,6 +20,7 @@
         ui.base,
         singleLine ? ui.singleLineBase : ui.multiLineBase,
         hasReversedColor ? ui.reversedBase : '',
+        surfaceClass ?? '',
       ],
     }"
   >
@@ -57,6 +58,7 @@ import {
   joinRichParagraphs,
   type RichParagraph,
   TEXT_COLOR_PRESETS,
+  type TextColorPreset,
 } from "~~/shared/website/rich-text.schema";
 
 const props = defineProps<{
@@ -67,6 +69,13 @@ const props = defineProps<{
   hasReversedColor?: boolean;
   /** One line only: Enter adds nothing and the content stays one paragraph. */
   singleLine?: boolean;
+  /**
+   * Extra classes for the editing surface (text colour, ring), applied last so
+   * the text looks as it will once published, e.g. white on a coloured band.
+   */
+  surfaceClass?: string;
+  /** Colours left out of the colour menu, such as one that would not show on the background. */
+  hiddenColors?: TextColorPreset[];
 }>();
 
 /**
@@ -199,7 +208,9 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
       tooltip: { text: ui.copy.color },
       content: { align: "start" },
       items: [
-        ...TEXT_COLOR_PRESETS.map((preset) => {
+        ...TEXT_COLOR_PRESETS.filter((preset) => {
+          return !props.hiddenColors?.includes(preset);
+        }).map((preset) => {
           return {
             kind: TEXT_COLOR_MARK,
             color: preset,
