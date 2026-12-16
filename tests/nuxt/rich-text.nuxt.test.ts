@@ -4,7 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import RichParagraph from "~/components/website/RichParagraph.vue";
 import {
-  findNonBreakingSpaces,
+  findBindingMarks,
   isAllowedLinkHref,
   NON_BREAKING_SPACE,
   NonBreakingSpace,
@@ -270,6 +270,17 @@ describe("non-breaking spaces in the editor", () => {
     selectText(8, 21);
     nonBreaking.execute(editor).run();
 
-    expect(findNonBreakingSpaces(editor.state.doc)).toEqual([11, 15, 17]);
+    expect(findBindingMarks(editor.state.doc)).toEqual([11, 15, 17]);
+  });
+
+  it("marks a bound hyphen, not its invisible word joiner", () => {
+    editor.commands.setContent(
+      richParagraphsToTiptapDoc([[{ text: "et fair-play" }]]),
+    );
+    selectText(0, 12);
+    nonBreaking.execute(editor).run();
+
+    // « et », space at offset 2, hyphen at offset 7, joiner at offset 8.
+    expect(findBindingMarks(editor.state.doc)).toEqual([3, 8]);
   });
 });

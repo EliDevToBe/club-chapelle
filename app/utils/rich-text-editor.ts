@@ -9,7 +9,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
-  NON_BREAKING_SPACE_MARKER_CLASS,
+  BINDING_MARKER_CLASS,
   RICH_TEXT_HIGHLIGHT_CLASS,
   TEXT_COLOR_PRESET_OPTIONS,
 } from "~/utils/rich-text-styles";
@@ -191,8 +191,12 @@ const selectionIsBound = (state: EditorState): boolean => {
   return !binds && edits.length > 0;
 };
 
-/** Positions of the non-breaking spaces, so the editor can show where they are. */
-export const findNonBreakingSpaces = (doc: ProseMirrorNode): number[] => {
+/**
+ * Positions of the characters that bind words: each non-breaking space, and
+ * each hyphen followed by a word joiner (the joiner has no width, so the
+ * hyphen carries the marker). The editor marks them so an Admin can see them.
+ */
+export const findBindingMarks = (doc: ProseMirrorNode): number[] => {
   const positions: number[] = [];
 
   doc.descendants((node, nodePosition) => {
@@ -200,8 +204,13 @@ export const findNonBreakingSpaces = (doc: ProseMirrorNode): number[] => {
       return;
     }
 
-    Array.from(node.text).forEach((character, offset) => {
-      if (character === NON_BREAKING_SPACE) {
+    const characters = Array.from(node.text);
+
+    characters.forEach((character, offset) => {
+      const bindsHyphen =
+        character === "-" && characters[offset + 1] === WORD_JOINER;
+
+      if (character === NON_BREAKING_SPACE || bindsHyphen) {
         positions.push(nodePosition + offset);
       }
     });
@@ -210,12 +219,12 @@ export const findNonBreakingSpaces = (doc: ProseMirrorNode): number[] => {
   return positions;
 };
 
-const nonBreakingSpaceDecorations = (doc: ProseMirrorNode): DecorationSet => {
+const bindingMarkDecorations = (doc: ProseMirrorNode): DecorationSet => {
   return DecorationSet.create(
     doc,
-    findNonBreakingSpaces(doc).map((position) => {
+    findBindingMarks(doc).map((position) => {
       return Decoration.inline(position, position + 1, {
-        class: NON_BREAKING_SPACE_MARKER_CLASS,
+        class: BINDING_MARKER_CLASS,
       });
     }),
   );
@@ -225,8 +234,8 @@ const nonBreakingSpaceDecorations = (doc: ProseMirrorNode): DecorationSet => {
  * Non-breaking spaces keep words on the same line (« de tir à l’arc »). They are
  * stored as plain characters in the text, so the stored format is unchanged.
  * Mod-Shift-Space types one; the toolbar binds or unbinds the selected words
- * (see `findBindingEdits`); in the editor each non-breaking space is marked so
- * an Admin can see where they are.
+ * (see `findBindingEdits`); in the editor each binding is marked with a small
+ * arc under it (see `findBindingMarks`).
  */
 export const NonBreakingSpace = Extension.create({
   name: NON_BREAKING_SPACE_ACTION,
@@ -245,7 +254,7 @@ export const NonBreakingSpace = Extension.create({
         key: new PluginKey("nonBreakingSpaceMarkers"),
         props: {
           decorations: (state) => {
-            return nonBreakingSpaceDecorations(state.doc);
+            return bindingMarkDecorations(state.doc);
           },
         },
       }),

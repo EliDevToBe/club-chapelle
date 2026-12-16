@@ -9,11 +9,14 @@ export const RICH_TEXT_HIGHLIGHT_CLASS =
   "bg-primary/15 text-highlighted box-decoration-clone";
 
 /**
- * Editor only: a faint dot over each non-breaking space, so an Admin can see
- * where words are bound. Positioned absolutely, so it does not move the text.
+ * Editor only: a small arc under each non-breaking space and each bound hyphen
+ * (the « keep together » mark of proofreading), so an Admin can see where words
+ * are bound. A drawn shape, not a character, so it cannot be mistaken for text
+ * such as the middle dot of « archers·ères ». Positioned absolutely, so it does
+ * not move the text.
  */
-export const NON_BREAKING_SPACE_MARKER_CLASS =
-  "relative after:pointer-events-none after:absolute after:inset-x-0 after:text-center after:text-dimmed after:content-['·']";
+export const BINDING_MARKER_CLASS =
+  "relative after:pointer-events-none after:absolute after:-inset-x-[0.08em] after:-bottom-[0.1em] after:h-[0.3em] after:rounded-b-full after:border-b-[1.5px] after:border-primary/60 after:content-['']";
 
 export const RICH_TEXT_BOLD_CLASS = "font-bold";
 
