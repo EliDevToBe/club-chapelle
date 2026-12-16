@@ -42,6 +42,9 @@ export const useFeaturedEvent = async (options: { asAdmin?: boolean } = {}) => {
           WEBSITE_CONFIG_PUBLIC_ENDPOINTS.featuredEvent,
         );
       },
+      {
+        server: false,
+      },
     );
 
   const featuredEvent = computed((): FeaturedEvent => {
