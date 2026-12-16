@@ -36,8 +36,11 @@ describe("cloneFeaturedEvent", () => {
     const cloned = cloneFeaturedEvent(DEFAULT_FEATURED_EVENT);
 
     expect(cloned).toEqual(DEFAULT_FEATURED_EVENT);
-    cloned.paragraphs[0] = "changed";
-    expect(DEFAULT_FEATURED_EVENT.paragraphs[0]).not.toBe("changed");
+    const firstRun = cloned.paragraphs[0]?.[0];
+    if (firstRun) {
+      firstRun.text = "changed";
+    }
+    expect(DEFAULT_FEATURED_EVENT.paragraphs[0]?.[0]?.text).not.toBe("changed");
   });
 });
 
@@ -85,6 +88,31 @@ describe("normaliseFeaturedEvent", () => {
     });
   });
 
+  it("gives events stored before the background choice the white background", () => {
+    const { background: _background, ...storedBeforeBackground } =
+      DEFAULT_FEATURED_EVENT;
+
+    expect(
+      normaliseFeaturedEvent(
+        { ...storedBeforeBackground, background: "neon" },
+        DEFAULT_FEATURED_EVENT,
+      ).background,
+    ).toBe("white");
+    expect(
+      normaliseFeaturedEvent(storedBeforeBackground, DEFAULT_FEATURED_EVENT)
+        .background,
+    ).toBe("white");
+  });
+
+  it("keeps a stored background", () => {
+    expect(
+      normaliseFeaturedEvent(
+        { ...DEFAULT_FEATURED_EVENT, background: "orange_texture" },
+        DEFAULT_FEATURED_EVENT,
+      ).background,
+    ).toBe("orange_texture");
+  });
+
   it("falls back to seed when a stored URL is unsafe", () => {
     expect(
       normaliseFeaturedEvent(
@@ -105,10 +133,11 @@ describe("parseFeaturedEvent", () => {
     valid = cloneFeaturedEvent(DEFAULT_FEATURED_EVENT);
   });
 
-  it("parses, trims and drops empty paragraphs", () => {
+  it("reads plain-string paragraphs as unformatted runs, trimmed, dropping empty ones", () => {
     expect(
       parseFeaturedEvent({
         enabled: true,
+        background: "light_grey",
         title: "  T.E.A.M  ",
         image_url: "  https://example.com/team.jpg  ",
         image_alt: "  Équipe  ",
@@ -118,13 +147,40 @@ describe("parseFeaturedEvent", () => {
       }),
     ).toEqual({
       enabled: true,
+      background: "light_grey",
       title: "T.E.A.M",
       image_url: "https://example.com/team.jpg",
       image_alt: "Équipe",
-      paragraphs: ["Premier", "Second"],
+      paragraphs: [[{ text: "Premier" }], [{ text: "Second" }]],
       cta_label: "Mandat",
       cta_url: "/competitions/team",
     });
+  });
+
+  it("keeps inline formatting, including the white text colour", () => {
+    valid.paragraphs = [
+      [
+        { text: "Tournoi ", bold: true },
+        { text: "le 17 janvier", color: "white" },
+        { text: " — mandat", href: "/mandat.pdf" },
+      ],
+    ];
+
+    expect(parseFeaturedEvent(valid).paragraphs).toEqual(valid.paragraphs);
+  });
+
+  it("rejects a paragraph link with an unsafe scheme", () => {
+    valid.paragraphs = [[{ text: "Cliquez", href: "javascript:alert(1)" }]];
+
+    expect(() => {
+      return parseFeaturedEvent(valid);
+    }).toThrow();
+  });
+
+  it("drops an unknown text colour", () => {
+    valid.paragraphs = [[{ text: "Rouge", color: "red" } as never]];
+
+    expect(parseFeaturedEvent(valid).paragraphs).toEqual([[{ text: "Rouge" }]]);
   });
 
   it("accepts empty image and CTA URLs", () => {
@@ -159,6 +215,27 @@ describe("parseFeaturedEvent", () => {
     }).toThrow();
   });
 
+  it.each([
+    "white",
+    "light_grey",
+    "orange_texture",
+  ] as const)("accepts the %s background", (background) => {
+    valid.background = background;
+
+    expect(parseFeaturedEvent(valid).background).toBe(background);
+  });
+
+  it.each([
+    "red",
+    "",
+    undefined,
+    "url(https://example.com/bg.jpg)",
+  ])("rejects the background %s", (background) => {
+    expect(() => {
+      return parseFeaturedEvent({ ...valid, background });
+    }).toThrow("Le fond choisi est invalide");
+  });
+
   it("rejects a non-boolean enabled flag", () => {
     expect(() => {
       return parseFeaturedEvent({ ...valid, enabled: "true" });
@@ -191,10 +268,11 @@ describe("toPublicFeaturedEvent", () => {
   beforeEach(() => {
     event = {
       enabled: true,
+      background: "orange_texture",
       title: "T.E.A.M",
       image_url: "https://example.com/team.png",
       image_alt: "Logo du tournoi",
-      paragraphs: ["Inscriptions ouvertes."],
+      paragraphs: [[{ text: "Inscriptions ouvertes." }]],
       cta_label: "Infos & mandat",
       cta_url: "/mandat.pdf",
     };
@@ -209,6 +287,7 @@ describe("toPublicFeaturedEvent", () => {
 
     expect(toPublicFeaturedEvent(event)).toEqual({
       enabled: false,
+      background: "white",
       title: "",
       image_url: "",
       image_alt: "",
