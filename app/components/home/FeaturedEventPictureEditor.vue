@@ -28,6 +28,21 @@
 
     <template #content>
       <div :class="ui.panel">
+        <UTabs
+          v-model="activeTab"
+          :items="tabs"
+          size="sm"
+          variant="link"
+          :class="ui.tabs"
+        >
+          <template #gallery>
+            <FeaturedEventGalleryPicker
+              :selected-url="url"
+              @select="selectGalleryPicture"
+            />
+          </template>
+
+          <template #link>
         <form :class="ui.linkForm" @submit.prevent="applyLink">
           <UFormField :label="ui.copy.link" :hint="ui.copy.linkHint">
             <div :class="ui.row">
@@ -52,6 +67,8 @@
             {{ errorMessage }}
           </p>
         </form>
+          </template>
+        </UTabs>
 
         <USeparator />
 
@@ -79,6 +96,8 @@
 </template>
 
 <script setup lang="ts">
+import type { TabsItem } from "@nuxt/ui";
+import FeaturedEventGalleryPicker from "~/components/home/FeaturedEventGalleryPicker.vue";
 import { featuredEventImageUrlSchema } from "~~/shared/website/featured-event.schema";
 
 /**
@@ -103,11 +122,14 @@ const ui = {
     "flex aspect-[3/2] w-full flex-col items-center justify-center gap-2 border-2 border-dashed border-current font-medium opacity-80 group-hover:opacity-100",
   placeholderIcon: "size-10",
   panel: "flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-3 p-3",
+  tabs: "w-full",
   linkForm: "flex flex-col gap-1",
   row: "flex items-center gap-1",
   error: "text-xs text-error",
   actions: "flex justify-end",
   copy: {
+    gallery: "Galerie",
+    linkTab: "Lien",
     edit: "Modifier l'image",
     editAria: "Modifier l'image de l'événement",
     add: "Ajouter une image",
@@ -121,7 +143,13 @@ const ui = {
   },
 };
 
+const tabs = [
+  { label: ui.copy.gallery, value: "gallery", slot: "gallery" },
+  { label: ui.copy.linkTab, value: "link", slot: "link" },
+] satisfies TabsItem[];
+
 const isOpen = ref(false);
+const activeTab = ref("gallery");
 const urlDraft = ref("");
 const errorMessage = ref("");
 
@@ -143,6 +171,12 @@ const applyLink = (): void => {
   }
 
   url.value = nextUrl;
+  errorMessage.value = "";
+};
+
+const selectGalleryPicture = (pictureUrl: string): void => {
+  url.value = pictureUrl;
+  urlDraft.value = pictureUrl;
   errorMessage.value = "";
 };
 
