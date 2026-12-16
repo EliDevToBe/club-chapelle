@@ -1,9 +1,19 @@
 /**
  * The featured event's uploaded picture. There is only ever one: each upload
- * replaces it at the same Sirv path, `/marketing/promotion_picture.<ext>`, at the
- * root of the Sirv account (outside the carousel gallery folder).
+ * replaces it at the same Sirv path, `<site folder>/marketing/promotion_picture.<ext>`,
+ * where the site folder is `SIRV_DIRECTORY` (`/test` locally, `/chapelle` in
+ * production), the folder that also holds the carousel gallery.
  */
-export const PROMOTION_PICTURE_DIRECTORY = "/marketing";
+export const PROMOTION_PICTURE_FOLDER = "marketing";
+
+/** `/chapelle` → `/chapelle/marketing`; tolerates missing or extra slashes. */
+export const promotionPictureDirectory = (siteDirectory: string): string => {
+  const site = siteDirectory.trim().replace(/^\/+|\/+$/g, "");
+
+  return site === ""
+    ? `/${PROMOTION_PICTURE_FOLDER}`
+    : `/${site}/${PROMOTION_PICTURE_FOLDER}`;
+};
 
 /** Admin only: POST the picture as multipart form data. */
 export const PROMOTION_PICTURE_UPLOAD_ENDPOINT =

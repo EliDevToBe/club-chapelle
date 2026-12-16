@@ -6,7 +6,10 @@ import {
   parsePromotionPicturePart,
 } from "~~/server/utils/promotion-picture";
 import { API_ERROR_REASON } from "~~/shared/api-error-reasons";
-import { PROMOTION_PICTURE_MAX_BYTES } from "~~/shared/website/promotion-picture";
+import {
+  PROMOTION_PICTURE_MAX_BYTES,
+  promotionPictureDirectory,
+} from "~~/shared/website/promotion-picture";
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
@@ -32,6 +35,20 @@ const expectReason = (run: () => unknown, reason: string): void => {
     expect.objectContaining({ data: expect.objectContaining({ reason }) }),
   );
 };
+
+describe("promotionPictureDirectory", () => {
+  it("puts marketing/ under the site folder", () => {
+    expect(promotionPictureDirectory("/test")).toBe("/test/marketing");
+    expect(promotionPictureDirectory("/chapelle")).toBe("/chapelle/marketing");
+  });
+
+  it("tolerates missing or extra slashes", () => {
+    expect(promotionPictureDirectory("chapelle/")).toBe("/chapelle/marketing");
+    expect(promotionPictureDirectory(" /chapelle// ")).toBe(
+      "/chapelle/marketing",
+    );
+  });
+});
 
 describe("detectPromotionPictureExtension", () => {
   it.each([

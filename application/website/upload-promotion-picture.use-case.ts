@@ -1,7 +1,6 @@
 import type { WebsiteGallerySource } from "~~/application/ports/website-gallery-source.port";
 import {
   PROMOTION_PICTURE_BASENAME,
-  PROMOTION_PICTURE_DIRECTORY,
   type PromotionPictureExtension,
   type PromotionPictureUploadResponse,
 } from "~~/shared/website/promotion-picture";
@@ -19,16 +18,16 @@ export class PromotionPictureUploadError extends Error {
   }
 }
 
-const promotionPicturePath = (extension: string): string => {
-  return `${PROMOTION_PICTURE_DIRECTORY}/${PROMOTION_PICTURE_BASENAME}.${extension}`;
+const promotionPicturePath = (directory: string, extension: string): string => {
+  return `${directory}/${PROMOTION_PICTURE_BASENAME}.${extension}`;
 };
 
-const isPromotionPicturePath = (path: string): boolean => {
+const isPromotionPicturePath = (directory: string, path: string): boolean => {
   const fileName = path.split("/").at(-1) ?? "";
-  const directory = path.slice(0, path.length - fileName.length - 1);
+  const pathDirectory = path.slice(0, path.length - fileName.length - 1);
 
   return (
-    directory === PROMOTION_PICTURE_DIRECTORY &&
+    pathDirectory === directory &&
     fileName.replace(/\.[^.]+$/, "") === PROMOTION_PICTURE_BASENAME
   );
 };
@@ -44,7 +43,7 @@ const urlPath = (url: string): string => {
 
 /**
  * Replaces the featured event's picture: uploads it as
- * `/marketing/promotion_picture.<ext>`, then deletes copies left in another
+ * `<directory>/promotion_picture.<ext>`, then deletes copies left in another
  * format. The copy the saved event still shows is kept: the new picture is
  * only saved with the event afterwards, and that save may fail or be
  * cancelled. It goes at the next upload, once the event no longer uses it.
@@ -52,6 +51,8 @@ const urlPath = (url: string): string => {
 export class UploadPromotionPicture {
   constructor(
     private readonly source: WebsiteGallerySource,
+    /** Where the picture lives, e.g. `/chapelle/marketing`. */
+    private readonly directory: string,
     private readonly now: () => Date = () => {
       return new Date();
     },
@@ -62,16 +63,13 @@ export class UploadPromotionPicture {
     /** The picture URL of the event as saved now. */
     liveImageUrl: string,
   ): Promise<PromotionPictureUploadResponse> => {
-    const [result] = await this.source.uploadImages(
-      PROMOTION_PICTURE_DIRECTORY,
-      [
-        {
-          filename: `${PROMOTION_PICTURE_BASENAME}.${picture.extension}`,
-          data: picture.data,
-          contentType: picture.contentType,
-        },
-      ],
-    );
+    const [result] = await this.source.uploadImages(this.directory, [
+      {
+        filename: `${PROMOTION_PICTURE_BASENAME}.${picture.extension}`,
+        data: picture.data,
+        contentType: picture.contentType,
+      },
+    ]);
 
     if (!result?.success || !result.image) {
       throw new PromotionPictureUploadError(
@@ -89,12 +87,10 @@ export class UploadPromotionPicture {
     keptExtension: PromotionPictureExtension,
     livePath: string,
   ): Promise<void> => {
-    const keptPath = promotionPicturePath(keptExtension);
+    const keptPath = promotionPicturePath(this.directory, keptExtension);
 
     try {
-      const images = await this.source.listImagesInDirectory(
-        PROMOTION_PICTURE_DIRECTORY,
-      );
+      const images = await this.source.listImagesInDirectory(this.directory);
       const stalePaths = images
         .map((image) => {
           return image.path;
@@ -103,7 +99,7 @@ export class UploadPromotionPicture {
           return (
             path !== keptPath &&
             path !== livePath &&
-            isPromotionPicturePath(path)
+            isPromotionPicturePath(this.directory, path)
           );
         });
 
@@ -112,7 +108,7 @@ export class UploadPromotionPicture {
       }
 
       const results = await this.source.deleteImages(
-        PROMOTION_PICTURE_DIRECTORY,
+        this.directory,
         stalePaths,
       );
 

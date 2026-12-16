@@ -113,11 +113,11 @@ beforeEach(() => {
       filename: "promotion_picture.jpg",
       success: true,
       image: {
-        path: "/marketing/promotion_picture.jpg",
+        path: "/chapelle/marketing/promotion_picture.jpg",
         label: "Promotion picture",
-        url: "https://cdn.example.com/marketing/promotion_picture.jpg",
+        url: "https://cdn.example.com/chapelle/marketing/promotion_picture.jpg",
         preview_url:
-          "https://cdn.example.com/marketing/promotion_picture.jpg?w=240",
+          "https://cdn.example.com/chapelle/marketing/promotion_picture.jpg?w=240",
         width: 1200,
         height: 800,
         mtime: null,
@@ -151,12 +151,12 @@ describe("POST /api/admin/website-config/featured-event/picture", () => {
     expect(uploadImagesMock).not.toHaveBeenCalled();
   });
 
-  it("uploads to /marketing/promotion_picture and returns a versioned URL", async () => {
+  it("uploads under the site folder, in marketing/, and returns a versioned URL", async () => {
     const result = (await uploadPictureHandler(eventWithRoles(["admin"]))) as {
       url: string;
     };
 
-    expect(uploadImagesMock).toHaveBeenCalledWith("/marketing", [
+    expect(uploadImagesMock).toHaveBeenCalledWith("/chapelle/marketing", [
       {
         filename: "promotion_picture.jpg",
         data: JPEG,
@@ -164,7 +164,7 @@ describe("POST /api/admin/website-config/featured-event/picture", () => {
       },
     ]);
     expect(result.url).toMatch(
-      /^https:\/\/cdn\.example\.com\/marketing\/promotion_picture\.jpg\?v=\d+$/,
+      /^https:\/\/cdn\.example\.com\/chapelle\/marketing\/promotion_picture\.jpg\?v=\d+$/,
     );
   });
 
@@ -173,7 +173,7 @@ describe("POST /api/admin/website-config/featured-event/picture", () => {
       key: "featured_event",
       settings: {
         image_url:
-          "https://cdn.example.com/marketing/promotion_picture.png?v=1700000000000",
+          "https://cdn.example.com/chapelle/marketing/promotion_picture.png?v=1700000000000",
       },
       createdAt: new Date("2026-10-01T00:00:00Z"),
       updatedAt: new Date("2026-10-01T00:00:00Z"),
@@ -190,15 +190,15 @@ describe("POST /api/admin/website-config/featured-event/picture", () => {
       size: 4,
     });
     listImagesInDirectoryMock.mockResolvedValue([
-      listed("/marketing/promotion_picture.jpg"),
-      listed("/marketing/promotion_picture.png"),
-      listed("/marketing/promotion_picture.webp"),
+      listed("/chapelle/marketing/promotion_picture.jpg"),
+      listed("/chapelle/marketing/promotion_picture.png"),
+      listed("/chapelle/marketing/promotion_picture.webp"),
     ]);
 
     await uploadPictureHandler(eventWithRoles(["admin"]));
 
-    expect(deleteImagesMock).toHaveBeenCalledWith("/marketing", [
-      "/marketing/promotion_picture.webp",
+    expect(deleteImagesMock).toHaveBeenCalledWith("/chapelle/marketing", [
+      "/chapelle/marketing/promotion_picture.webp",
     ]);
   });
 
@@ -209,6 +209,20 @@ describe("POST /api/admin/website-config/featured-event/picture", () => {
       uploadPictureHandler(eventWithRoles(["admin"])),
       API_ERROR_REASON.website.sirv_not_configured,
     );
+  });
+
+  it("fails when the site's Sirv folder is not set", async () => {
+    useRuntimeConfigMock.mockImplementation(() => ({
+      sirvApiClientId: "client-id",
+      sirvApiClientSecret: "client-secret",
+      sirvCdnDomain: "https://cdn.example.com",
+    }));
+
+    await expectReason(
+      uploadPictureHandler(eventWithRoles(["admin"])),
+      API_ERROR_REASON.website.sirv_not_configured,
+    );
+    expect(uploadImagesMock).not.toHaveBeenCalled();
   });
 
   it("refuses an oversized request before reading it", async () => {

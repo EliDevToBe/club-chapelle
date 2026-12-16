@@ -19,6 +19,7 @@ import {
 import { requireRoles } from "~~/server/utils/rbac";
 import { API_ERROR_REASON } from "~~/shared/api-error-reasons";
 import { DEFAULT_FEATURED_EVENT } from "~~/shared/website/featured-event.seed";
+import { promotionPictureDirectory } from "~~/shared/website/promotion-picture";
 
 /**
  * Admin only: replaces the featured event's picture on Sirv and returns its URL.
@@ -32,8 +33,9 @@ export default defineEventHandler(async (event) => {
   const clientId = config.sirvApiClientId;
   const clientSecret = config.sirvApiClientSecret;
   const cdnDomain = config.sirvCdnDomain;
+  const directory = config.sirvDirectory;
 
-  if (!clientId || !clientSecret || !cdnDomain) {
+  if (!clientId || !clientSecret || !cdnDomain || !directory) {
     throw ApiError(API_ERROR_REASON.website.sirv_not_configured);
   }
 
@@ -48,6 +50,7 @@ export default defineEventHandler(async (event) => {
   ).get();
   const uploadPromotionPictureHandler = new UploadPromotionPicture(
     new SirvGallerySource({ clientId, clientSecret, cdnDomain }),
+    promotionPictureDirectory(directory),
   );
 
   try {

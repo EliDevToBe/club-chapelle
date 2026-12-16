@@ -33,7 +33,7 @@ describe("UploadPromotionPicture", () => {
         {
           filename: "promotion_picture.png",
           success: true,
-          image: image("/marketing/promotion_picture.png"),
+          image: image("/chapelle/marketing/promotion_picture.png"),
         },
       ]),
       renameImage: vi.fn(),
@@ -42,7 +42,7 @@ describe("UploadPromotionPicture", () => {
   });
 
   const upload = (liveImageUrl = "") => {
-    return new UploadPromotionPicture(source, () => {
+    return new UploadPromotionPicture(source, "/chapelle/marketing", () => {
       return NOW;
     }).upload(
       {
@@ -54,10 +54,10 @@ describe("UploadPromotionPicture", () => {
     );
   };
 
-  it("uploads the picture as /marketing/promotion_picture.<ext>", async () => {
+  it("uploads the picture as <directory>/promotion_picture.<ext>", async () => {
     await upload();
 
-    expect(source.uploadImages).toHaveBeenCalledWith("/marketing", [
+    expect(source.uploadImages).toHaveBeenCalledWith("/chapelle/marketing", [
       {
         filename: "promotion_picture.png",
         data: Buffer.from([1]),
@@ -68,7 +68,7 @@ describe("UploadPromotionPicture", () => {
 
   it("returns the CDN URL with a version parameter", async () => {
     await expect(upload()).resolves.toEqual({
-      url: `https://cdn.example.com/marketing/promotion_picture.png?v=${NOW.getTime()}`,
+      url: `https://cdn.example.com/chapelle/marketing/promotion_picture.png?v=${NOW.getTime()}`,
     });
   });
 
@@ -76,16 +76,16 @@ describe("UploadPromotionPicture", () => {
     source.listImagesInDirectory = vi
       .fn()
       .mockResolvedValue([
-        image("/marketing/promotion_picture.png"),
-        image("/marketing/promotion_picture.jpg"),
-        image("/marketing/promotion_picture_old.jpg"),
-        image("/marketing/flyer.webp"),
+        image("/chapelle/marketing/promotion_picture.png"),
+        image("/chapelle/marketing/promotion_picture.jpg"),
+        image("/chapelle/marketing/promotion_picture_old.jpg"),
+        image("/chapelle/marketing/flyer.webp"),
       ]);
 
     await upload();
 
-    expect(source.deleteImages).toHaveBeenCalledWith("/marketing", [
-      "/marketing/promotion_picture.jpg",
+    expect(source.deleteImages).toHaveBeenCalledWith("/chapelle/marketing", [
+      "/chapelle/marketing/promotion_picture.jpg",
     ]);
   });
 
@@ -93,17 +93,17 @@ describe("UploadPromotionPicture", () => {
     source.listImagesInDirectory = vi
       .fn()
       .mockResolvedValue([
-        image("/marketing/promotion_picture.png"),
-        image("/marketing/promotion_picture.jpg"),
-        image("/marketing/promotion_picture.webp"),
+        image("/chapelle/marketing/promotion_picture.png"),
+        image("/chapelle/marketing/promotion_picture.jpg"),
+        image("/chapelle/marketing/promotion_picture.webp"),
       ]);
 
     await upload(
-      "https://cdn.example.com/marketing/promotion_picture.jpg?v=1700000000000",
+      "https://cdn.example.com/chapelle/marketing/promotion_picture.jpg?v=1700000000000",
     );
 
-    expect(source.deleteImages).toHaveBeenCalledWith("/marketing", [
-      "/marketing/promotion_picture.webp",
+    expect(source.deleteImages).toHaveBeenCalledWith("/chapelle/marketing", [
+      "/chapelle/marketing/promotion_picture.webp",
     ]);
   });
 
@@ -111,11 +111,13 @@ describe("UploadPromotionPicture", () => {
     source.listImagesInDirectory = vi
       .fn()
       .mockResolvedValue([
-        image("/marketing/promotion_picture.png"),
-        image("/marketing/promotion_picture.jpg"),
+        image("/chapelle/marketing/promotion_picture.png"),
+        image("/chapelle/marketing/promotion_picture.jpg"),
       ]);
 
-    await upload("https://cdn.example.com/marketing/promotion_picture.jpg");
+    await upload(
+      "https://cdn.example.com/chapelle/marketing/promotion_picture.jpg",
+    );
 
     expect(source.deleteImages).not.toHaveBeenCalled();
   });
@@ -123,7 +125,7 @@ describe("UploadPromotionPicture", () => {
   it("deletes nothing when no other format exists", async () => {
     source.listImagesInDirectory = vi
       .fn()
-      .mockResolvedValue([image("/marketing/promotion_picture.png")]);
+      .mockResolvedValue([image("/chapelle/marketing/promotion_picture.png")]);
 
     await upload();
 
