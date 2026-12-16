@@ -41,14 +41,17 @@ describe("UploadPromotionPicture", () => {
     };
   });
 
-  const upload = () => {
+  const upload = (liveImageUrl = "") => {
     return new UploadPromotionPicture(source, () => {
       return NOW;
-    }).upload({
-      data: Buffer.from([1]),
-      extension: "png",
-      contentType: "image/png",
-    });
+    }).upload(
+      {
+        data: Buffer.from([1]),
+        extension: "png",
+        contentType: "image/png",
+      },
+      liveImageUrl,
+    );
   };
 
   it("uploads the picture as /marketing/promotion_picture.<ext>", async () => {
@@ -84,6 +87,37 @@ describe("UploadPromotionPicture", () => {
     expect(source.deleteImages).toHaveBeenCalledWith("/marketing", [
       "/marketing/promotion_picture.jpg",
     ]);
+  });
+
+  it("keeps the copy the saved event still shows, until the next upload", async () => {
+    source.listImagesInDirectory = vi
+      .fn()
+      .mockResolvedValue([
+        image("/marketing/promotion_picture.png"),
+        image("/marketing/promotion_picture.jpg"),
+        image("/marketing/promotion_picture.webp"),
+      ]);
+
+    await upload(
+      "https://cdn.example.com/marketing/promotion_picture.jpg?v=1700000000000",
+    );
+
+    expect(source.deleteImages).toHaveBeenCalledWith("/marketing", [
+      "/marketing/promotion_picture.webp",
+    ]);
+  });
+
+  it("deletes nothing when the only other format is the saved one", async () => {
+    source.listImagesInDirectory = vi
+      .fn()
+      .mockResolvedValue([
+        image("/marketing/promotion_picture.png"),
+        image("/marketing/promotion_picture.jpg"),
+      ]);
+
+    await upload("https://cdn.example.com/marketing/promotion_picture.jpg");
+
+    expect(source.deleteImages).not.toHaveBeenCalled();
   });
 
   it("deletes nothing when no other format exists", async () => {

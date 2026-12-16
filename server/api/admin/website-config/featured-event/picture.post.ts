@@ -4,10 +4,12 @@ import {
   readMultipartFormData,
 } from "h3";
 import { useRuntimeConfig } from "nitropack/runtime";
+import { GetFeaturedEvent } from "~~/application/website/get-featured-event.use-case";
 import {
   PromotionPictureUploadError,
   UploadPromotionPicture,
 } from "~~/application/website/upload-promotion-picture.use-case";
+import { getRepositories } from "~~/infrastructure/persistence/repositories.provider";
 import { SirvGallerySource } from "~~/infrastructure/sirv/sirv-gallery.source";
 import { ApiError } from "~~/server/utils/api-error";
 import {
@@ -16,6 +18,7 @@ import {
 } from "~~/server/utils/promotion-picture";
 import { requireRoles } from "~~/server/utils/rbac";
 import { API_ERROR_REASON } from "~~/shared/api-error-reasons";
+import { DEFAULT_FEATURED_EVENT } from "~~/shared/website/featured-event.seed";
 
 /**
  * Admin only: replaces the featured event's picture on Sirv and returns its URL.
@@ -37,12 +40,21 @@ export default defineEventHandler(async (event) => {
   assertPromotionPictureRequestSize(getRequestHeader(event, "content-length"));
 
   const picture = parsePromotionPicturePart(await readMultipartFormData(event));
+  // The saved event's picture must survive the clean-up: see the use case.
+  const { websiteConfigRepository } = getRepositories();
+  const liveEvent = await new GetFeaturedEvent(
+    websiteConfigRepository,
+    DEFAULT_FEATURED_EVENT,
+  ).get();
   const uploadPromotionPictureHandler = new UploadPromotionPicture(
     new SirvGallerySource({ clientId, clientSecret, cdnDomain }),
   );
 
   try {
-    return await uploadPromotionPictureHandler.upload(picture);
+    return await uploadPromotionPictureHandler.upload(
+      picture,
+      liveEvent.image_url,
+    );
   } catch (error) {
     if (error instanceof PromotionPictureUploadError) {
       console.error("[featured-event/picture] Upload failed:", error.message);

@@ -33,10 +33,21 @@ const isPromotionPicturePath = (path: string): boolean => {
   );
 };
 
+/** Path of a CDN URL, without host or query; empty when it is not a URL. */
+const urlPath = (url: string): string => {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return "";
+  }
+};
+
 /**
  * Replaces the featured event's picture: uploads it as
- * `/marketing/promotion_picture.<ext>`, then deletes the copy left in another
- * format, so only one promotion picture exists.
+ * `/marketing/promotion_picture.<ext>`, then deletes copies left in another
+ * format. The copy the saved event still shows is kept: the new picture is
+ * only saved with the event afterwards, and that save may fail or be
+ * cancelled. It goes at the next upload, once the event no longer uses it.
  */
 export class UploadPromotionPicture {
   constructor(
@@ -48,6 +59,8 @@ export class UploadPromotionPicture {
 
   public upload = async (
     picture: PromotionPictureInput,
+    /** The picture URL of the event as saved now. */
+    liveImageUrl: string,
   ): Promise<PromotionPictureUploadResponse> => {
     const [result] = await this.source.uploadImages(
       PROMOTION_PICTURE_DIRECTORY,
@@ -66,7 +79,7 @@ export class UploadPromotionPicture {
       );
     }
 
-    await this.removeOtherFormats(picture.extension);
+    await this.removeOtherFormats(picture.extension, urlPath(liveImageUrl));
 
     return { url: this.withVersion(result.image.url) };
   };
@@ -74,6 +87,7 @@ export class UploadPromotionPicture {
   /** Best effort: the new picture is already in place if this fails. */
   private removeOtherFormats = async (
     keptExtension: PromotionPictureExtension,
+    livePath: string,
   ): Promise<void> => {
     const keptPath = promotionPicturePath(keptExtension);
 
@@ -86,7 +100,11 @@ export class UploadPromotionPicture {
           return image.path;
         })
         .filter((path) => {
-          return path !== keptPath && isPromotionPicturePath(path);
+          return (
+            path !== keptPath &&
+            path !== livePath &&
+            isPromotionPicturePath(path)
+          );
         });
 
       if (stalePaths.length === 0) {

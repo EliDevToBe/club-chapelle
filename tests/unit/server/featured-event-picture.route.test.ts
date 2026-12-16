@@ -17,6 +17,7 @@ const {
   uploadImagesMock,
   listImagesInDirectoryMock,
   deleteImagesMock,
+  findByKeyMock,
   SirvGallerySourceMock,
 } = vi.hoisted(() => {
   const uploadImages = vi.fn();
@@ -30,6 +31,7 @@ const {
     uploadImagesMock: uploadImages,
     listImagesInDirectoryMock: listImagesInDirectory,
     deleteImagesMock: deleteImages,
+    findByKeyMock: vi.fn(),
     SirvGallerySourceMock: vi.fn().mockImplementation(() => ({
       uploadImages,
       listImagesInDirectory,
@@ -54,6 +56,12 @@ vi.mock("h3", async () => {
 
 vi.mock("~~/infrastructure/sirv/sirv-gallery.source", () => ({
   SirvGallerySource: SirvGallerySourceMock,
+}));
+
+vi.mock("~~/infrastructure/persistence/repositories.provider", () => ({
+  getRepositories: () => ({
+    websiteConfigRepository: { findByKey: findByKeyMock, upsert: vi.fn() },
+  }),
 }));
 
 let uploadPictureHandler: (event: H3Event) => Promise<unknown>;
@@ -120,6 +128,7 @@ beforeEach(() => {
   ]);
   listImagesInDirectoryMock.mockResolvedValue([]);
   deleteImagesMock.mockResolvedValue([]);
+  findByKeyMock.mockResolvedValue(null);
 });
 
 describe("POST /api/admin/website-config/featured-event/picture", () => {
@@ -157,6 +166,40 @@ describe("POST /api/admin/website-config/featured-event/picture", () => {
     expect(result.url).toMatch(
       /^https:\/\/cdn\.example\.com\/marketing\/promotion_picture\.jpg\?v=\d+$/,
     );
+  });
+
+  it("keeps the picture the saved event shows when cleaning up other formats", async () => {
+    findByKeyMock.mockResolvedValue({
+      key: "featured_event",
+      settings: {
+        image_url:
+          "https://cdn.example.com/marketing/promotion_picture.png?v=1700000000000",
+      },
+      createdAt: new Date("2026-10-01T00:00:00Z"),
+      updatedAt: new Date("2026-10-01T00:00:00Z"),
+    });
+    const listed = (path: string) => ({
+      path,
+      label: "Promotion picture",
+      url: `https://cdn.example.com${path}`,
+      preview_url: `https://cdn.example.com${path}?w=240`,
+      width: 1200,
+      height: 800,
+      mtime: null,
+      mimetype: "image/png",
+      size: 4,
+    });
+    listImagesInDirectoryMock.mockResolvedValue([
+      listed("/marketing/promotion_picture.jpg"),
+      listed("/marketing/promotion_picture.png"),
+      listed("/marketing/promotion_picture.webp"),
+    ]);
+
+    await uploadPictureHandler(eventWithRoles(["admin"]));
+
+    expect(deleteImagesMock).toHaveBeenCalledWith("/marketing", [
+      "/marketing/promotion_picture.webp",
+    ]);
   });
 
   it("fails when Sirv is not configured", async () => {
