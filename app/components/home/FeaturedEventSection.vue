@@ -140,6 +140,7 @@ import { useChapToast } from "~/composables/useChapToasts";
 import { useFeaturedEvent } from "~/composables/useFeaturedEvent";
 import { useZod } from "~/composables/useZod";
 import {
+  DEFAULT_FEATURED_EVENT_BACKGROUND,
   type FeaturedEvent,
   parseFeaturedEvent,
 } from "~~/shared/website/featured-event.schema";
@@ -199,6 +200,7 @@ const { featuredEvent, saveFeaturedEvent, isSaving, pending } =
 const isEditing = ref(false);
 const formState = reactive<FeaturedEvent>({
   enabled: true,
+  background: DEFAULT_FEATURED_EVENT_BACKGROUND,
   title: "",
   image_url: "",
   image_alt: "",
@@ -213,6 +215,7 @@ const isExternalLink = computed(() => {
 
 const hydrateForm = (event: FeaturedEvent): void => {
   formState.enabled = event.enabled;
+  formState.background = event.background;
   formState.title = event.title;
   formState.image_url = event.image_url;
   formState.image_alt = event.image_alt;
@@ -237,6 +240,7 @@ const saveEdit = async (): Promise<void> => {
   try {
     validatedEvent = parseFeaturedEvent({
       enabled: formState.enabled,
+      background: formState.background,
       title: formState.title,
       image_url: formState.image_url,
       image_alt: formState.image_alt,

@@ -82,6 +82,7 @@ afterAll(() => {
 beforeEach(() => {
   hiddenEvent = {
     enabled: false,
+    background: "orange_texture",
     title: "T.E.A.M",
     image_url: "https://example.com/team.png",
     image_alt: "Logo du tournoi",
@@ -102,6 +103,7 @@ describe("GET /api/website-config/featured-event", () => {
 
     expect(result.settings).toEqual({
       enabled: false,
+      background: "white",
       title: "",
       image_url: "",
       image_alt: "",

@@ -14,8 +14,35 @@ import {
   richParagraphSchema,
 } from "~~/shared/website/rich-text.schema";
 
+/**
+ * Section backgrounds an Admin may pick. Stored by name, never as a CSS value or
+ * image URL: each name comes with text and button colours chosen to stay
+ * readable on it.
+ */
+export const FEATURED_EVENT_BACKGROUNDS = [
+  "white",
+  "light_grey",
+  "orange_texture",
+] as const;
+
+export type FeaturedEventBackground =
+  (typeof FEATURED_EVENT_BACKGROUNDS)[number];
+
+/** Events stored before the background choice keep the original look. */
+export const DEFAULT_FEATURED_EVENT_BACKGROUND: FeaturedEventBackground =
+  "white";
+
+export const isFeaturedEventBackground = (
+  value: unknown,
+): value is FeaturedEventBackground => {
+  return FEATURED_EVENT_BACKGROUNDS.some((background) => {
+    return background === value;
+  });
+};
+
 export type FeaturedEvent = {
   enabled: boolean;
+  background: FeaturedEventBackground;
   title: string;
   image_url: string;
   image_alt: string;
@@ -26,6 +53,7 @@ export type FeaturedEvent = {
 
 export const FEATURED_EVENT_FIELD_KEYS = [
   "enabled",
+  "background",
   "title",
   "image_url",
   "image_alt",
@@ -67,6 +95,9 @@ export const featuredEventCtaUrlSchema = z.union(
 
 export const featuredEventSchema = z.object({
   enabled: z.boolean({ error: "L'état d'affichage est invalide" }),
+  background: z.enum(FEATURED_EVENT_BACKGROUNDS, {
+    error: "Le fond choisi est invalide",
+  }),
   title: z.string().min(1, "Le titre est requis"),
   image_url: featuredEventImageUrlSchema,
   image_alt: z.string(),
@@ -91,6 +122,7 @@ const prepareFeaturedEventRecord = (
 
   return {
     enabled: record.enabled,
+    background: record.background,
     title: asTrimmedString(record.title),
     image_url: asTrimmedString(record.image_url),
     image_alt: asTrimmedString(record.image_alt),
@@ -109,6 +141,7 @@ export const defaultFeaturedEvent = (seed: FeaturedEvent): FeaturedEvent => {
 export const cloneFeaturedEvent = (value: FeaturedEvent): FeaturedEvent => {
   return {
     enabled: value.enabled,
+    background: value.background,
     title: value.title,
     image_url: value.image_url,
     image_alt: value.image_alt,
@@ -137,6 +170,9 @@ export const normaliseFeaturedEvent = (
   const paragraphsRaw = raw.paragraphs;
   const merged: Record<string, unknown> = {
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : seed.enabled,
+    background: isFeaturedEventBackground(raw.background)
+      ? raw.background
+      : seed.background,
     title: asNonEmptyString(raw.title) ?? seed.title,
     image_url: stringOrSeed(raw.image_url, seed.image_url),
     image_alt: stringOrSeed(raw.image_alt, seed.image_alt),
@@ -168,6 +204,7 @@ export const toPublicFeaturedEvent = (event: FeaturedEvent): FeaturedEvent => {
 
   return {
     enabled: false,
+    background: DEFAULT_FEATURED_EVENT_BACKGROUND,
     title: "",
     image_url: "",
     image_alt: "",

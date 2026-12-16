@@ -88,6 +88,31 @@ describe("normaliseFeaturedEvent", () => {
     });
   });
 
+  it("gives events stored before the background choice the white background", () => {
+    const { background: _background, ...storedBeforeBackground } =
+      DEFAULT_FEATURED_EVENT;
+
+    expect(
+      normaliseFeaturedEvent(
+        { ...storedBeforeBackground, background: "neon" },
+        DEFAULT_FEATURED_EVENT,
+      ).background,
+    ).toBe("white");
+    expect(
+      normaliseFeaturedEvent(storedBeforeBackground, DEFAULT_FEATURED_EVENT)
+        .background,
+    ).toBe("white");
+  });
+
+  it("keeps a stored background", () => {
+    expect(
+      normaliseFeaturedEvent(
+        { ...DEFAULT_FEATURED_EVENT, background: "orange_texture" },
+        DEFAULT_FEATURED_EVENT,
+      ).background,
+    ).toBe("orange_texture");
+  });
+
   it("falls back to seed when a stored URL is unsafe", () => {
     expect(
       normaliseFeaturedEvent(
@@ -112,6 +137,7 @@ describe("parseFeaturedEvent", () => {
     expect(
       parseFeaturedEvent({
         enabled: true,
+        background: "light_grey",
         title: "  T.E.A.M  ",
         image_url: "  https://example.com/team.jpg  ",
         image_alt: "  Équipe  ",
@@ -121,6 +147,7 @@ describe("parseFeaturedEvent", () => {
       }),
     ).toEqual({
       enabled: true,
+      background: "light_grey",
       title: "T.E.A.M",
       image_url: "https://example.com/team.jpg",
       image_alt: "Équipe",
@@ -188,6 +215,27 @@ describe("parseFeaturedEvent", () => {
     }).toThrow();
   });
 
+  it.each([
+    "white",
+    "light_grey",
+    "orange_texture",
+  ] as const)("accepts the %s background", (background) => {
+    valid.background = background;
+
+    expect(parseFeaturedEvent(valid).background).toBe(background);
+  });
+
+  it.each([
+    "red",
+    "",
+    undefined,
+    "url(https://example.com/bg.jpg)",
+  ])("rejects the background %s", (background) => {
+    expect(() => {
+      return parseFeaturedEvent({ ...valid, background });
+    }).toThrow("Le fond choisi est invalide");
+  });
+
   it("rejects a non-boolean enabled flag", () => {
     expect(() => {
       return parseFeaturedEvent({ ...valid, enabled: "true" });
@@ -220,6 +268,7 @@ describe("toPublicFeaturedEvent", () => {
   beforeEach(() => {
     event = {
       enabled: true,
+      background: "orange_texture",
       title: "T.E.A.M",
       image_url: "https://example.com/team.png",
       image_alt: "Logo du tournoi",
@@ -238,6 +287,7 @@ describe("toPublicFeaturedEvent", () => {
 
     expect(toPublicFeaturedEvent(event)).toEqual({
       enabled: false,
+      background: "white",
       title: "",
       image_url: "",
       image_alt: "",

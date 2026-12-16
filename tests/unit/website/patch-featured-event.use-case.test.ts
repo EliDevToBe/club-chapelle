@@ -7,6 +7,7 @@ import { WEBSITE_CONFIG_KEYS } from "~~/shared/website/website-config.keys";
 
 const nextFeaturedEvent = {
   enabled: true,
+  background: "orange_texture",
   title: "T.E.A.M 2027",
   image_url: "https://example.com/team.jpg",
   image_alt: "Équipes sur le pas de tir",
