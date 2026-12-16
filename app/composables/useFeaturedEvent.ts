@@ -26,13 +26,16 @@ export const useFeaturedEvent = async (options: { asAdmin?: boolean } = {}) => {
   const isSaving = ref(false);
   const seed = cloneFeaturedEvent(DEFAULT_FEATURED_EVENT);
   const asAdmin = options.asAdmin === true;
+  // On SSR, plain `$fetch` drops the visitor's cookies, so the Admin endpoint
+  // answers 401 and the seed gets hydrated. This forwards them.
+  const requestFetch = useRequestFetch();
 
   const { data, pending, error, refresh } =
     await useAsyncData<FeaturedEventResponse>(
       asAdmin ? "featured-event-admin" : "featured-event",
       async () => {
         if (asAdmin) {
-          return $fetch<FeaturedEventResponse>(
+          return requestFetch<FeaturedEventResponse>(
             WEBSITE_CONFIG_API_ENDPOINTS.featuredEvent,
             { credentials: "include" },
           );
@@ -41,9 +44,6 @@ export const useFeaturedEvent = async (options: { asAdmin?: boolean } = {}) => {
         return $fetch<FeaturedEventResponse>(
           WEBSITE_CONFIG_PUBLIC_ENDPOINTS.featuredEvent,
         );
-      },
-      {
-        server: false,
       },
     );
 
