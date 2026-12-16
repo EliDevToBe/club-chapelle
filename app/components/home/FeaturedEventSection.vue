@@ -6,7 +6,16 @@
     :class="backgroundStyle.sectionClass"
   >
     <div :class="ui.root">
-      <div v-if="isAdmin && !isEditing" :class="ui.adminBar">
+      <FeaturedEventEditBar
+        v-if="isEditing"
+        v-model:enabled="formState.enabled"
+        v-model:background="formState.background"
+        v-model:title="formState.title"
+        :is-saving="isSaving"
+        @cancel="requestCancel"
+        @save="saveEdit"
+      />
+      <div v-else-if="isAdmin" :class="ui.adminBar">
         <span v-if="!featuredEvent.enabled" :class="ui.hiddenNotice">
           {{ ui.copy.hiddenNotice }}
         </span>
@@ -21,84 +30,22 @@
         />
       </div>
 
-      <form v-if="isEditing" :class="ui.form" @submit.prevent="saveEdit">
-        <USwitch v-model="formState.enabled" :label="ui.copy.enabled" />
-
-        <UFormField :label="ui.copy.title" required>
-          <UInput
-            v-model="formState.title"
-            :disabled="isSaving"
-            class="w-full"
-          />
-        </UFormField>
-
-        <div :class="ui.formRow">
-          <UFormField :label="ui.copy.imageUrl" :hint="ui.copy.imageUrlHint">
-            <UInput
-              v-model="formState.image_url"
-              type="url"
-              :disabled="isSaving"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField :label="ui.copy.imageAlt">
-            <UInput
-              v-model="formState.image_alt"
-              :disabled="isSaving"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
-
-        <UFormField :label="ui.copy.paragraphs" :hint="ui.copy.paragraphsHint">
-          <RichParagraphEditor
-            v-model="formState.paragraphs"
-            :disabled="isSaving"
-            :aria-label="ui.copy.paragraphs"
-          />
-        </UFormField>
-
-        <div :class="ui.formRow">
-          <UFormField :label="ui.copy.ctaLabel">
-            <UInput
-              v-model="formState.cta_label"
-              :disabled="isSaving"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField :label="ui.copy.ctaUrl" :hint="ui.copy.ctaUrlHint">
-            <UInput
-              v-model="formState.cta_url"
-              :disabled="isSaving"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
-
-        <div :class="ui.formActions">
-          <UButton
-            color="neutral"
-            variant="ghost"
-            :label="ui.copy.cancel"
-            :disabled="isSaving"
-            @click="cancelEdit"
-          />
-          <UButton
-            type="submit"
-            color="primary"
-            icon="i-ph-floppy-disk-duotone"
-            :label="ui.copy.save"
-            :loading="isSaving"
-            :disabled="isSaving"
-          />
-        </div>
-      </form>
-
-      <div v-else :class="[ui.grid, { 'opacity-50': !featuredEvent.enabled }]">
+      <div
+        :class="[
+          ui.grid,
+          { 'opacity-50': !isEditing && !featuredEvent.enabled },
+        ]"
+      >
         <h2 class="sr-only">{{ featuredEvent.title }}</h2>
 
+        <FeaturedEventPictureEditor
+          v-if="isEditing"
+          v-model:url="formState.image_url"
+          v-model:alt="formState.image_alt"
+          :disabled="isSaving"
+        />
         <img
-          v-if="featuredEvent.image_url"
+          v-else-if="featuredEvent.image_url"
           :src="featuredEvent.image_url"
           :alt="featuredEvent.image_alt"
           width="900"
@@ -110,15 +57,38 @@
 
         <div :class="ui.body">
           <ContentTextWrapper :class="backgroundStyle.textClass">
-            <RichParagraph
-              v-for="(paragraph, paragraphIndex) in featuredEvent.paragraphs"
-              :key="`featured-paragraph-${paragraphIndex}`"
-              :paragraph="paragraph"
+            <!--
+              Keyed by background: the editor reads its surface classes once,
+              when created. The text lives in the form, so nothing is lost.
+            -->
+            <RichParagraphEditor
+              v-if="isEditing"
+              :key="formState.background"
+              v-model="formState.paragraphs"
+              :disabled="isSaving"
+              :placeholder="ui.copy.paragraphsPlaceholder"
+              :aria-label="ui.copy.paragraphs"
+              :surface-class="editorSurfaceClass"
+              :hidden-colors="backgroundStyle.hiddenColors"
             />
+            <template v-else>
+              <RichParagraph
+                v-for="(paragraph, paragraphIndex) in featuredEvent.paragraphs"
+                :key="`featured-paragraph-${paragraphIndex}`"
+                :paragraph="paragraph"
+              />
+            </template>
           </ContentTextWrapper>
 
+          <FeaturedEventCtaEditor
+            v-if="isEditing"
+            v-model:label="formState.cta_label"
+            v-model:url="formState.cta_url"
+            :disabled="isSaving"
+            :button-class="backgroundStyle.ctaClass"
+          />
           <ChapButton
-            v-if="featuredEvent.cta_label && featuredEvent.cta_url"
+            v-else-if="featuredEvent.cta_label && featuredEvent.cta_url"
             :to="featuredEvent.cta_url"
             :target="isExternalLink ? '_blank' : undefined"
             :label="featuredEvent.cta_label"
@@ -128,13 +98,24 @@
         </div>
       </div>
     </div>
+
+    <ChapConfirmModal
+      v-model:open="isDiscardConfirmOpen"
+      :title="ui.copy.discardTitle"
+      :description="ui.copy.discardDescription"
+      @on-confirm="cancelEdit"
+    />
   </SiteSection>
 </template>
 
 <script setup lang="ts">
+import FeaturedEventCtaEditor from "~/components/home/FeaturedEventCtaEditor.vue";
+import FeaturedEventEditBar from "~/components/home/FeaturedEventEditBar.vue";
+import FeaturedEventPictureEditor from "~/components/home/FeaturedEventPictureEditor.vue";
 import ContentTextWrapper from "~/components/layout/ContentTextWrapper.vue";
 import SiteSection from "~/components/layout/SiteSection.vue";
 import ChapButton from "~/components/ui/ChapButton.vue";
+import ChapConfirmModal from "~/components/ui/ChapConfirmModal.vue";
 import RichParagraph from "~/components/website/RichParagraph.vue";
 import { useChapToast } from "~/composables/useChapToasts";
 import { useFeaturedEvent } from "~/composables/useFeaturedEvent";
@@ -159,24 +140,16 @@ const ui = {
   grid: "grid grid-cols-1 items-center gap-10 md:grid-cols-6 md:gap-x-2.5",
   image: "w-full max-h-96 object-contain md:col-span-3",
   body: "flex flex-col gap-6 md:col-span-3 md:col-start-4 lg:col-span-2 lg:col-start-5",
-  form: "flex flex-col gap-4 max-w-3xl",
-  formRow: "grid grid-cols-1 gap-4 sm:grid-cols-2",
-  formActions: "flex justify-end gap-2 pt-2",
+  editorSurface: "bg-transparent",
   copy: {
     editAria: "Modifier l'événement à la une",
     hiddenNotice: "Masqué pour les visiteurs",
-    enabled: "Afficher le bloc sur la page d'accueil",
-    title: "Titre (lu par les lecteurs d'écran)",
-    imageUrl: "Image (URL)",
-    imageUrlHint: "https://…",
-    imageAlt: "Description de l'image",
-    paragraphs: "Texte",
-    paragraphsHint: "Entrée commence un nouveau paragraphe",
-    ctaLabel: "Libellé du bouton",
-    ctaUrl: "Lien du bouton",
-    ctaUrlHint: "https://… ou /chemin",
-    cancel: "Annuler",
-    save: "Enregistrer",
+    paragraphs: "Texte de l'événement",
+    paragraphsPlaceholder: "Texte de l'événement…",
+    discardTitle: "Abandonner les modifications ?",
+    discardDescription: "Les modifications non enregistrées seront perdues.",
+    leaveConfirm:
+      "Les modifications de l'événement ne sont pas enregistrées. Quitter la page ?",
   },
 };
 
@@ -212,6 +185,23 @@ const backgroundStyle = computed(() => {
   ];
 });
 
+const editorSurfaceClass = computed((): string => {
+  return [
+    ui.editorSurface,
+    backgroundStyle.value.textClass,
+    backgroundStyle.value.editorRingClass,
+  ].join(" ");
+});
+
+/** Snapshot of the form when editing started, to tell unsaved changes. */
+const savedFormSnapshot = ref("");
+
+const isDirty = computed((): boolean => {
+  return isEditing.value && JSON.stringify(formState) !== savedFormSnapshot.value;
+});
+
+const isDiscardConfirmOpen = ref(false);
+
 const isExternalLink = computed(() => {
   return /^https?:\/\//i.test(featuredEvent.value.cta_url);
 });
@@ -229,6 +219,7 @@ const hydrateForm = (event: FeaturedEvent): void => {
 
 const enterEdit = (): void => {
   hydrateForm(featuredEvent.value);
+  savedFormSnapshot.value = JSON.stringify(formState);
   isEditing.value = true;
 };
 
@@ -236,6 +227,38 @@ const cancelEdit = (): void => {
   hydrateForm(featuredEvent.value);
   isEditing.value = false;
 };
+
+const requestCancel = (): void => {
+  if (isDirty.value) {
+    isDiscardConfirmOpen.value = true;
+    return;
+  }
+
+  cancelEdit();
+};
+
+// Unsaved changes: ask before closing the tab or leaving for another page.
+const warnBeforeUnload = (event: BeforeUnloadEvent): void => {
+  if (isDirty.value) {
+    event.preventDefault();
+  }
+};
+
+onMounted(() => {
+  window.addEventListener("beforeunload", warnBeforeUnload);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("beforeunload", warnBeforeUnload);
+});
+
+onBeforeRouteLeave(() => {
+  if (isDirty.value && !window.confirm(ui.copy.leaveConfirm)) {
+    return false;
+  }
+
+  return true;
+});
 
 const saveEdit = async (): Promise<void> => {
   let validatedEvent: FeaturedEvent;
