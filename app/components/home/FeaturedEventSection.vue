@@ -2,8 +2,8 @@
   <SiteSection
     v-if="featuredEvent.enabled || isAdmin"
     id="evenement"
-    tone="white"
-    :class="ui.section"
+    :tone="backgroundStyle.tone"
+    :class="backgroundStyle.sectionClass"
   >
     <div :class="ui.root">
       <div v-if="isAdmin && !isEditing" :class="ui.adminBar">
@@ -109,7 +109,7 @@
         />
 
         <div :class="ui.body">
-          <ContentTextWrapper :class="ui.text">
+          <ContentTextWrapper :class="backgroundStyle.textClass">
             <RichParagraph
               v-for="(paragraph, paragraphIndex) in featuredEvent.paragraphs"
               :key="`featured-paragraph-${paragraphIndex}`"
@@ -123,7 +123,7 @@
             :target="isExternalLink ? '_blank' : undefined"
             :label="featuredEvent.cta_label"
             variant="outline"
-            :additional-class="ui.cta"
+            :additional-class="['w-fit', backgroundStyle.ctaClass].join(' ')"
           />
         </div>
       </div>
@@ -139,6 +139,7 @@ import RichParagraph from "~/components/website/RichParagraph.vue";
 import { useChapToast } from "~/composables/useChapToasts";
 import { useFeaturedEvent } from "~/composables/useFeaturedEvent";
 import { useZod } from "~/composables/useZod";
+import { FEATURED_EVENT_BACKGROUND_STYLES } from "~/utils/featured-event-backgrounds";
 import {
   DEFAULT_FEATURED_EVENT_BACKGROUND,
   type FeaturedEvent,
@@ -152,17 +153,12 @@ const RichParagraphEditor = defineAsyncComponent(() => {
 });
 
 const ui = {
-  // POC: 100×100 orange texture tiled across the whole band.
-  section:
-    "bg-[url('/textures/orange-texture.webp')] bg-repeat bg-size-[100px_100px]",
   root: "relative",
   adminBar: "absolute -top-10 right-0 flex items-center gap-3",
   hiddenNotice: "text-sm text-muted",
   grid: "grid grid-cols-1 items-center gap-10 md:grid-cols-6 md:gap-x-2.5",
   image: "w-full max-h-96 object-contain md:col-span-3",
   body: "flex flex-col gap-6 md:col-span-3 md:col-start-4 lg:col-span-2 lg:col-start-5",
-  text: "text-white font-medium",
-  cta: "w-fit text-white ring-white hover:bg-white/10",
   form: "flex flex-col gap-4 max-w-3xl",
   formRow: "grid grid-cols-1 gap-4 sm:grid-cols-2",
   formActions: "flex justify-end gap-2 pt-2",
@@ -207,6 +203,13 @@ const formState = reactive<FeaturedEvent>({
   paragraphs: [],
   cta_label: "",
   cta_url: "",
+});
+
+/** While editing, the band follows the background being picked. */
+const backgroundStyle = computed(() => {
+  return FEATURED_EVENT_BACKGROUND_STYLES[
+    isEditing.value ? formState.background : featuredEvent.value.background
+  ];
 });
 
 const isExternalLink = computed(() => {
