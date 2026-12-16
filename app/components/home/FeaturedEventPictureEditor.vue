@@ -1,6 +1,7 @@
 <template>
-  <UPopover v-model:open="isOpen" :content="{ side: 'bottom', align: 'start' }">
+  <UPopover v-model:open="isOpen" :content="popoverContent">
     <button
+      ref="triggerRef"
       type="button"
       :class="ui.trigger"
       :disabled="disabled"
@@ -206,6 +207,38 @@ const tabs = [
 ] satisfies TabsItem[];
 
 const isOpen = ref(false);
+const triggerRef = useTemplateRef<HTMLButtonElement>("triggerRef");
+
+/** The panel's `w-96`, plus the gap to the picture and a margin to the edge. */
+const PANEL_ROOM_PX = 384 + 8 + 16;
+
+/**
+ * Right of the picture when the panel fits there (desktop), below it
+ * otherwise (mobile, narrow windows). Below, it never flips above: over a tall
+ * picture that would cover the page.
+ */
+const popoverSide = ref<"right" | "bottom">("bottom");
+
+const popoverContent = computed(() => {
+  return popoverSide.value === "right"
+    ? { side: "right" as const, align: "start" as const, sideOffset: 8 }
+    : {
+        side: "bottom" as const,
+        align: "start" as const,
+        avoidCollisions: false,
+      };
+});
+
+const pickPopoverSide = (): void => {
+  const trigger = triggerRef.value;
+
+  if (!trigger) {
+    return;
+  }
+
+  const roomOnRight = window.innerWidth - trigger.getBoundingClientRect().right;
+  popoverSide.value = roomOnRight >= PANEL_ROOM_PX ? "right" : "bottom";
+};
 const activeTab = ref("upload");
 const urlDraft = ref("");
 const linkError = ref("");
@@ -241,6 +274,8 @@ watch(isOpen, (opened) => {
   if (!opened) {
     return;
   }
+
+  pickPopoverSide();
 
   urlDraft.value = url.value;
   linkError.value = "";
