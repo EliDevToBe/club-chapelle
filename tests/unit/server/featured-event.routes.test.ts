@@ -82,10 +82,11 @@ afterAll(() => {
 beforeEach(() => {
   hiddenEvent = {
     enabled: false,
+    background: "orange_texture",
     title: "T.E.A.M",
     image_url: "https://example.com/team.png",
     image_alt: "Logo du tournoi",
-    paragraphs: ["Inscriptions bientôt ouvertes."],
+    paragraphs: [[{ text: "Inscriptions bientôt ouvertes." }]],
     cta_label: "Infos & mandat",
     cta_url: "/mandat.pdf",
   };
@@ -102,6 +103,7 @@ describe("GET /api/website-config/featured-event", () => {
 
     expect(result.settings).toEqual({
       enabled: false,
+      background: "white",
       title: "",
       image_url: "",
       image_alt: "",

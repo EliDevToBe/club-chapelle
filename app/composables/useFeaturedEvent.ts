@@ -3,6 +3,11 @@ import {
   type FeaturedEvent,
 } from "~~/shared/website/featured-event.schema";
 import { DEFAULT_FEATURED_EVENT } from "~~/shared/website/featured-event.seed";
+import {
+  PROMOTION_PICTURE_FIELD,
+  PROMOTION_PICTURE_UPLOAD_ENDPOINT,
+  type PromotionPictureUploadResponse,
+} from "~~/shared/website/promotion-picture";
 import type { FeaturedEventDto } from "~~/shared/website/website-config.dto";
 import {
   WEBSITE_CONFIG_API_ENDPOINTS,
@@ -63,9 +68,30 @@ export const useFeaturedEvent = async (options: { asAdmin?: boolean } = {}) => {
     }
   };
 
+  /**
+   * Replaces the promotion picture on Sirv and returns its versioned URL. The
+   * event itself is unchanged until it is saved with that URL.
+   */
+  const uploadPromotionPicture = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append(PROMOTION_PICTURE_FIELD, file, file.name);
+
+    const response = await $fetch<PromotionPictureUploadResponse>(
+      PROMOTION_PICTURE_UPLOAD_ENDPOINT,
+      {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      },
+    );
+
+    return response.url;
+  };
+
   return {
     featuredEvent,
     saveFeaturedEvent,
+    uploadPromotionPicture,
     isSaving,
     pending,
     error,

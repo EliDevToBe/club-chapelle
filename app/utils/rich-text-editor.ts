@@ -5,7 +5,11 @@ import {
   Mark,
   mergeAttributes,
 } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import {
+  BINDING_MARKER_CLASS,
   RICH_TEXT_HIGHLIGHT_CLASS,
   TEXT_COLOR_PRESET_OPTIONS,
 } from "~/utils/rich-text-styles";
@@ -27,6 +31,10 @@ export const LINK_MARK = "link" as const;
 export const UNDERLINE_MARK = "underline" as const;
 export const HIGHLIGHT_MARK = "highlight" as const;
 export const TEXT_COLOR_MARK = "textColor" as const;
+export const NON_BREAKING_SPACE = "\u00A0";
+/** Invisible; forbids a line break on either side of it. */
+export const WORD_JOINER = "\u2060";
+export const NON_BREAKING_SPACE_ACTION = "nonBreakingSpace" as const;
 
 export const HighlightMark = Mark.create({
   name: HIGHLIGHT_MARK,
@@ -106,6 +114,151 @@ export const SingleLineKeymap = Extension.create({
     };
 
     return { Enter: ignore, "Shift-Enter": ignore, "Mod-Enter": ignore };
+  },
+});
+
+type BindingEdit = {
+  from: number;
+  to: number;
+  text: string;
+};
+
+type BindingEdits = {
+  /** `true` when the edits bind the words, `false` when they unbind them. */
+  binds: boolean;
+  edits: BindingEdit[];
+};
+
+/**
+ * What binding the selected words changes. A space becomes non-breaking; a
+ * hyphen gets a word joiner after it, since browsers otherwise break after
+ * hyphens (« fair- / play ») and the site font has no non-breaking hyphen glyph.
+ * When the selection holds anything still breakable, the edits bind it;
+ * otherwise they undo the binding, so the same button binds and unbinds.
+ * Edits are in reading order.
+ */
+export const findBindingEdits = (
+  doc: ProseMirrorNode,
+  from: number,
+  to: number,
+): BindingEdits => {
+  const bindEdits: BindingEdit[] = [];
+  const unbindEdits: BindingEdit[] = [];
+
+  doc.nodesBetween(from, to, (node, nodePosition) => {
+    if (!node.isText || !node.text) {
+      return;
+    }
+
+    const characters = Array.from(node.text);
+
+    characters.forEach((character, offset) => {
+      const position = nodePosition + offset;
+
+      if (position < from || position >= to) {
+        return;
+      }
+
+      if (character === " ") {
+        bindEdits.push({
+          from: position,
+          to: position + 1,
+          text: NON_BREAKING_SPACE,
+        });
+      } else if (character === NON_BREAKING_SPACE) {
+        unbindEdits.push({ from: position, to: position + 1, text: " " });
+      } else if (character === "-" && characters[offset + 1] !== WORD_JOINER) {
+        bindEdits.push({
+          from: position + 1,
+          to: position + 1,
+          text: WORD_JOINER,
+        });
+      } else if (character === WORD_JOINER) {
+        unbindEdits.push({ from: position, to: position + 1, text: "" });
+      }
+    });
+  });
+
+  return bindEdits.length > 0
+    ? { binds: true, edits: bindEdits }
+    : { binds: false, edits: unbindEdits };
+};
+
+const selectionIsBound = (state: EditorState): boolean => {
+  const { from, to } = state.selection;
+  const { binds, edits } = findBindingEdits(state.doc, from, to);
+
+  return !binds && edits.length > 0;
+};
+
+/**
+ * Positions of the characters that bind words: each non-breaking space, and
+ * each hyphen followed by a word joiner (the joiner has no width, so the
+ * hyphen carries the marker). The editor marks them so an Admin can see them.
+ */
+export const findBindingMarks = (doc: ProseMirrorNode): number[] => {
+  const positions: number[] = [];
+
+  doc.descendants((node, nodePosition) => {
+    if (!node.isText || !node.text) {
+      return;
+    }
+
+    const characters = Array.from(node.text);
+
+    characters.forEach((character, offset) => {
+      const bindsHyphen =
+        character === "-" && characters[offset + 1] === WORD_JOINER;
+
+      if (character === NON_BREAKING_SPACE || bindsHyphen) {
+        positions.push(nodePosition + offset);
+      }
+    });
+  });
+
+  return positions;
+};
+
+const bindingMarkDecorations = (doc: ProseMirrorNode): DecorationSet => {
+  return DecorationSet.create(
+    doc,
+    findBindingMarks(doc).map((position) => {
+      return Decoration.inline(position, position + 1, {
+        class: BINDING_MARKER_CLASS,
+      });
+    }),
+  );
+};
+
+/**
+ * Non-breaking spaces keep words on the same line (« de tir à l’arc »). They are
+ * stored as plain characters in the text, so the stored format is unchanged.
+ * Mod-Shift-Space types one; the toolbar binds or unbinds the selected words
+ * (see `findBindingEdits`); in the editor each binding is marked with a small
+ * arc under it (see `findBindingMarks`).
+ */
+export const NonBreakingSpace = Extension.create({
+  name: NON_BREAKING_SPACE_ACTION,
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-Shift-Space": () => {
+        return this.editor.commands.insertContent(NON_BREAKING_SPACE);
+      },
+    };
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("nonBreakingSpaceMarkers"),
+        props: {
+          decorations: (state) => {
+            return bindingMarkDecorations(state.doc);
+          },
+        },
+      }),
+    ];
   },
 });
 
@@ -254,6 +407,37 @@ export const richParagraphsToTiptapDoc = (
 
 /** Toolbar actions for the custom marks, in the shape `UEditor` expects. */
 export const richTextToolbarHandlers = {
+  [NON_BREAKING_SPACE_ACTION]: {
+    canExecute: (editor: Editor) => {
+      const { from, to } = editor.state.selection;
+
+      return findBindingEdits(editor.state.doc, from, to).edits.length > 0;
+    },
+    execute: (editor: Editor) => {
+      return editor
+        .chain()
+        .focus()
+        .command(({ tr, state }) => {
+          const { from, to } = state.selection;
+          const { edits } = findBindingEdits(state.doc, from, to);
+
+          // Last edit first, so the positions of the earlier ones still hold.
+          // insertText keeps the marks of the text around each edit.
+          for (const edit of [...edits].reverse()) {
+            if (edit.text) {
+              tr.insertText(edit.text, edit.from, edit.to);
+            } else {
+              tr.delete(edit.from, edit.to);
+            }
+          }
+
+          return true;
+        });
+    },
+    isActive: (editor: Editor) => {
+      return selectionIsBound(editor.state);
+    },
+  },
   [HIGHLIGHT_MARK]: {
     canExecute: (editor: Editor) => {
       return editor.can().toggleMark(HIGHLIGHT_MARK);

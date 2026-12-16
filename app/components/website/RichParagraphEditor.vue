@@ -20,6 +20,7 @@
         ui.base,
         singleLine ? ui.singleLineBase : ui.multiLineBase,
         hasReversedColor ? ui.reversedBase : '',
+        surfaceClass ?? '',
       ],
     }"
   >
@@ -38,6 +39,8 @@ import RichTextLinkPopover from "~/components/website/RichTextLinkPopover.vue";
 import {
   HighlightMark,
   isAllowedLinkHref,
+  NON_BREAKING_SPACE_ACTION,
+  NonBreakingSpace,
   richParagraphsToTiptapDoc,
   richTextToolbarHandlers,
   SingleLineKeymap,
@@ -55,6 +58,7 @@ import {
   joinRichParagraphs,
   type RichParagraph,
   TEXT_COLOR_PRESETS,
+  type TextColorPreset,
 } from "~~/shared/website/rich-text.schema";
 
 const props = defineProps<{
@@ -65,6 +69,13 @@ const props = defineProps<{
   hasReversedColor?: boolean;
   /** One line only: Enter adds nothing and the content stays one paragraph. */
   singleLine?: boolean;
+  /**
+   * Extra classes for the editing surface (text colour, ring), applied last so
+   * the text looks as it will once published, e.g. white on a coloured band.
+   */
+  surfaceClass?: string;
+  /** Colours left out of the colour menu, such as one that would not show on the background. */
+  hiddenColors?: TextColorPreset[];
 }>();
 
 /**
@@ -105,6 +116,7 @@ const ui = {
     highlight: "Surligner",
     color: "Couleur du texte",
     defaultColor: "Couleur par défaut",
+    nonBreakingSpace: "Ne pas couper entre ces mots (Ctrl+Maj+Espace)",
   },
 };
 
@@ -149,8 +161,8 @@ const starterKit = {
 } as const;
 
 const extensions = props.singleLine
-  ? [HighlightMark, TextColorMark, SingleLineKeymap]
-  : [HighlightMark, TextColorMark];
+  ? [HighlightMark, TextColorMark, NonBreakingSpace, SingleLineKeymap]
+  : [HighlightMark, TextColorMark, NonBreakingSpace];
 
 const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
   [
@@ -182,6 +194,12 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
       "aria-label": ui.copy.highlight,
       tooltip: { text: ui.copy.highlight },
     },
+    {
+      kind: NON_BREAKING_SPACE_ACTION,
+      icon: "i-ph-arrows-in-line-horizontal-bold",
+      "aria-label": ui.copy.nonBreakingSpace,
+      tooltip: { text: ui.copy.nonBreakingSpace },
+    },
   ],
   [
     {
@@ -190,14 +208,16 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
       tooltip: { text: ui.copy.color },
       content: { align: "start" },
       items: [
-        ...TEXT_COLOR_PRESETS.map((preset) => {
+        ...TEXT_COLOR_PRESETS.filter((preset) => {
+          return !props.hiddenColors?.includes(preset);
+        }).map((preset) => {
           return {
             kind: TEXT_COLOR_MARK,
             color: preset,
             label: TEXT_COLOR_PRESET_OPTIONS[preset].label,
             icon: "i-ph-circle-fill",
             ui: {
-              itemLeadingIcon: TEXT_COLOR_PRESET_OPTIONS[preset].textClass,
+              itemLeadingIcon: TEXT_COLOR_PRESET_OPTIONS[preset].swatchClass,
             },
           };
         }),
