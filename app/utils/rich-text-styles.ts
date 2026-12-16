@@ -29,10 +29,27 @@ export const RICH_TEXT_UNDERLINE_CLASS = "underline";
 export const RICH_TEXT_LINK_CLASS =
   "text-primary underline-offset-4 decoration-1.5 hover:underline hover:text-primary-800 focus-visible:underline font-bold";
 
+/**
+ * `swatchClass` colours the dot in the editor's colour menu: the white dot gets a
+ * thin dark outline so it shows on the white menu.
+ */
 export const TEXT_COLOR_PRESET_OPTIONS: Record<
   TextColorPreset,
-  { label: string; textClass: string }
+  { label: string; textClass: string; swatchClass: string }
 > = {
-  primary: { label: "Orange", textClass: "text-primary" },
-  highlighted: { label: "Noir", textClass: "text-highlighted" },
+  primary: {
+    label: "Orange",
+    textClass: "text-primary",
+    swatchClass: "text-primary",
+  },
+  highlighted: {
+    label: "Noir",
+    textClass: "text-highlighted",
+    swatchClass: "text-highlighted",
+  },
+  white: {
+    label: "Blanc",
+    textClass: "text-white",
+    swatchClass: "text-white drop-shadow-[0_0_1px_rgb(0_0_0/0.7)]",
+  },
 };

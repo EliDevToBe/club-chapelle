@@ -9,7 +9,7 @@ import {
  * Text colours an Admin may apply. Stored as semantic names, never CSS values, so
  * a theme change recolours existing content.
  */
-export const TEXT_COLOR_PRESETS = ["primary", "highlighted"] as const;
+export const TEXT_COLOR_PRESETS = ["primary", "highlighted", "white"] as const;
 
 export type TextColorPreset = (typeof TEXT_COLOR_PRESETS)[number];
 

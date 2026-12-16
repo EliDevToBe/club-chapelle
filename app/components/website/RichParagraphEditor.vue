@@ -206,7 +206,7 @@ const toolbarItems: EditorToolbarItem<typeof richTextToolbarHandlers>[][] = [
             label: TEXT_COLOR_PRESET_OPTIONS[preset].label,
             icon: "i-ph-circle-fill",
             ui: {
-              itemLeadingIcon: TEXT_COLOR_PRESET_OPTIONS[preset].textClass,
+              itemLeadingIcon: TEXT_COLOR_PRESET_OPTIONS[preset].swatchClass,
             },
           };
         }),
