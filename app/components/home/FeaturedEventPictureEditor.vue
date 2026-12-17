@@ -106,7 +106,9 @@
 
         <UFormField
           :label="ui.copy.alt"
-          :hint="displayedUrl && alt.trim() === '' ? ui.copy.altMissing : undefined"
+          :hint="
+            displayedUrl && alt.trim() === '' ? ui.copy.altMissing : undefined
+          "
         >
           <UInput v-model="alt" size="sm" class="w-full" />
         </UFormField>
@@ -156,7 +158,7 @@ const pendingFile = defineModel<File | null>("pendingFile", {
 
 const ui = {
   trigger:
-    "group relative block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-not-allowed md:col-span-3",
+    "group relative block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-not-allowed md:col-span-7",
   image: "w-full max-h-96 object-contain",
   overlay:
     "absolute inset-0 flex items-center justify-center gap-2 bg-black/40 font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
