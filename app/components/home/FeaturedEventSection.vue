@@ -140,9 +140,9 @@ const ui = {
   root: "relative",
   adminBar: "absolute -top-10 right-0 flex items-center gap-3",
   hiddenNotice: "text-sm text-muted",
-  grid: "grid grid-cols-1 items-center gap-10 md:grid-cols-6 md:gap-x-2.5",
-  image: "w-full max-h-96 object-contain md:col-span-3",
-  body: "flex flex-col gap-6 md:col-span-3 md:col-start-4 lg:col-span-2 lg:col-start-5",
+  grid: "grid grid-cols-1 items-center gap-10 md:grid-cols-12 md:gap-x-2.5",
+  image: "w-full max-h-96 object-contain md:col-span-7",
+  body: "flex flex-col gap-6 md:col-span-4 md:col-start-9 lg:col-span-4 lg:col-start-9",
   editorSurface: "bg-transparent",
   copy: {
     editAria: "Modifier l'événement à la une",

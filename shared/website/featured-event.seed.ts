@@ -13,7 +13,7 @@ export const DEFAULT_FEATURED_EVENT: FeaturedEvent = {
   paragraphs: [
     [
       {
-        text: "Le club organise son tournoi par équipe d'archers mixte : un rendez-vous convivial ouvert à toutes et tous. Retrouvez les informations pratiques et le mandat de la compétition.",
+        text: "Le club organise son Tournoi par Équipe d'Archers Mixte : un rendez-vous convivial ouvert à toustes. Retrouvez les informations pratiques et le mandat de la compétition.",
       },
     ],
   ],
