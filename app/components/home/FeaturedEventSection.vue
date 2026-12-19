@@ -11,7 +11,7 @@
         v-model:enabled="formState.enabled"
         v-model:background="formState.background"
         v-model:title="formState.title"
-        :is-saving="isSaving || isUploadingPicture"
+        :is-saving="isSaving || isUploadingPicture || isUploadingDocument"
         @cancel="requestCancel"
         @save="saveEdit"
       />
@@ -85,6 +85,7 @@
             v-if="isEditing"
             v-model:label="formState.cta_label"
             v-model:url="formState.cta_url"
+            v-model:pending-document="pendingDocument"
             :disabled="isSaving"
             :button-class="backgroundStyle.ctaClass"
           />
@@ -170,6 +171,7 @@ const {
   featuredEvent,
   saveFeaturedEvent,
   uploadPromotionPicture,
+  uploadFeaturedEventDocument,
   isSaving,
   pending,
 } = await useFeaturedEvent({ asAdmin: isAdmin.value === true });
@@ -208,10 +210,15 @@ const savedFormSnapshot = ref("");
 const pendingPicture = ref<File | null>(null);
 const isUploadingPicture = ref(false);
 
+/** A file for the button, chosen on this device: uploaded on save, never before. */
+const pendingDocument = ref<File | null>(null);
+const isUploadingDocument = ref(false);
+
 const isDirty = computed((): boolean => {
   return (
     isEditing.value &&
     (pendingPicture.value !== null ||
+      pendingDocument.value !== null ||
       JSON.stringify(formState) !== savedFormSnapshot.value)
   );
 });
@@ -236,6 +243,7 @@ const hydrateForm = (event: FeaturedEvent): void => {
 const enterEdit = (): void => {
   hydrateForm(featuredEvent.value);
   pendingPicture.value = null;
+  pendingDocument.value = null;
   savedFormSnapshot.value = JSON.stringify(formState);
   isEditing.value = true;
 };
@@ -243,6 +251,7 @@ const enterEdit = (): void => {
 const cancelEdit = (): void => {
   hydrateForm(featuredEvent.value);
   pendingPicture.value = null;
+  pendingDocument.value = null;
   isEditing.value = false;
 };
 
@@ -345,15 +354,61 @@ const uploadPendingPicture = async (): Promise<boolean> => {
   }
 };
 
+const documentUploadErrorMessage = (error: unknown): string => {
+  switch (readApiErrorReason(error)) {
+    case API_ERROR_REASON.website.document_too_large:
+      return "Fichier trop lourd : 4 Mo maximum.";
+    case API_ERROR_REASON.website.invalid_document:
+      return "Format non pris en charge : choisissez un PDF, JPEG, PNG ou WebP.";
+    case API_ERROR_REASON.website.sirv_not_configured:
+      return "Le stockage des fichiers n'est pas configuré.";
+    default:
+      return "Le fichier n'a pas pu être envoyé. Le lien en ligne n'a pas changé.";
+  }
+};
+
+/** Uploads the button's pending file and makes its URL the button link. */
+const uploadPendingDocument = async (): Promise<boolean> => {
+  const file = pendingDocument.value;
+
+  if (!file) {
+    return true;
+  }
+
+  isUploadingDocument.value = true;
+
+  try {
+    formState.cta_url = await uploadFeaturedEventDocument(file);
+    pendingDocument.value = null;
+
+    return true;
+  } catch (uploadError) {
+    console.error(uploadError);
+    addToastError({
+      title: "Échec de l'envoi du fichier",
+      description: documentUploadErrorMessage(uploadError),
+    });
+
+    return false;
+  } finally {
+    isUploadingDocument.value = false;
+  }
+};
+
 const saveEdit = async (): Promise<void> => {
-  // Check the rest first: a refused form must not replace the live picture.
+  // Check the rest first: a refused form must not replace the live files.
   if (!readFormEvent()) {
     return;
   }
 
-  const hasPendingPicture = pendingPicture.value !== null;
+  const hasPendingUpload =
+    pendingPicture.value !== null || pendingDocument.value !== null;
 
   if (!(await uploadPendingPicture())) {
+    return;
+  }
+
+  if (!(await uploadPendingDocument())) {
     return;
   }
 
@@ -374,8 +429,8 @@ const saveEdit = async (): Promise<void> => {
     console.error(submitError);
     addToastError({
       title: "Échec de mise à jour",
-      description: hasPendingPicture
-        ? "La nouvelle image a été envoyée, mais l'événement n'a pas été enregistré. Réessayez d'enregistrer."
+      description: hasPendingUpload
+        ? "Les fichiers ont été envoyés, mais l'événement n'a pas été enregistré. Réessayez d'enregistrer."
         : "L'événement n'a pas pu être enregistré.",
     });
   }

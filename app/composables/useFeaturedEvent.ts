@@ -4,6 +4,11 @@ import {
 } from "~~/shared/website/featured-event.schema";
 import { DEFAULT_FEATURED_EVENT } from "~~/shared/website/featured-event.seed";
 import {
+  FEATURED_EVENT_DOCUMENT_FIELD,
+  FEATURED_EVENT_DOCUMENT_UPLOAD_ENDPOINT,
+  type FeaturedEventDocumentUploadResponse,
+} from "~~/shared/website/featured-event-document";
+import {
   PROMOTION_PICTURE_FIELD,
   PROMOTION_PICTURE_UPLOAD_ENDPOINT,
   type PromotionPictureUploadResponse,
@@ -91,10 +96,31 @@ export const useFeaturedEvent = async (options: { asAdmin?: boolean } = {}) => {
     return response.url;
   };
 
+  /**
+   * Replaces the file the button can point to on Sirv and returns its
+   * versioned URL. The event itself is unchanged until it is saved with that URL.
+   */
+  const uploadFeaturedEventDocument = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append(FEATURED_EVENT_DOCUMENT_FIELD, file, file.name);
+
+    const response = await $fetch<FeaturedEventDocumentUploadResponse>(
+      FEATURED_EVENT_DOCUMENT_UPLOAD_ENDPOINT,
+      {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      },
+    );
+
+    return response.url;
+  };
+
   return {
     featuredEvent,
     saveFeaturedEvent,
     uploadPromotionPicture,
+    uploadFeaturedEventDocument,
     isSaving,
     pending,
     error,
