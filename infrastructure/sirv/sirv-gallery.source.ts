@@ -4,6 +4,7 @@ import {
   SirvClient,
   type StorageInfo,
 } from "@sirv/rest-api-js";
+import type { WebsiteFileStore } from "~~/application/ports/website-file-store.port";
 import type {
   WebsiteGallerySource,
   WebsiteGalleryUploadInput,
@@ -153,7 +154,9 @@ export const compareGalleryFileEntries = (
   return rightTime.localeCompare(leftTime, "fr");
 };
 
-export class SirvGallerySource implements WebsiteGallerySource {
+export class SirvGallerySource
+  implements WebsiteGallerySource, WebsiteFileStore
+{
   private readonly sirvClient: SirvClient;
   private connectPromise: Promise<void> | null = null;
   private readonly cdnDomain: string;
@@ -245,30 +248,7 @@ export class SirvGallerySource implements WebsiteGallerySource {
       const targetPath = `${safeDirectory}/${safeName}`.replace(/\/+/g, "/");
 
       try {
-        const token = await this.getToken();
-
-        const binary = Buffer.isBuffer(file.data)
-          ? file.data
-          : Buffer.from(file.data);
-
-        const apiUrl = new URL(`${this.baseApiUrl}/files/upload`);
-        apiUrl.searchParams.set("filename", targetPath);
-
-        const uploadResponse = await fetch(apiUrl.toString(), {
-          method: "POST",
-          // @ts-expect-error Buffer is not assignable to BodyInit
-          body: binary,
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "content-type": file.contentType || "application/octet-stream",
-            "content-length": String(binary.byteLength),
-          },
-        });
-        if (!uploadResponse.ok) {
-          throw new Error(
-            `Sirv upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`,
-          );
-        }
+        await this.postFile(targetPath, file);
         const image = await this.readImageByPath(targetPath, safeDirectory);
         results.push({
           filename: file.filename,
@@ -293,6 +273,53 @@ export class SirvGallerySource implements WebsiteGallerySource {
     }
 
     return results;
+  };
+
+  public uploadFile = async (
+    directory: string,
+    file: WebsiteGalleryUploadInput,
+  ): Promise<string> => {
+    await this.ensureConnected();
+    const safeDirectory = normaliseDirectory(directory);
+    const safeName = normaliseFilename(file.filename);
+
+    if (safeName.length === 0) {
+      throw new Error("Invalid filename");
+    }
+
+    const targetPath = `${safeDirectory}/${safeName}`.replace(/\/+/g, "/");
+    await this.postFile(targetPath, file);
+
+    return this.buildCdnUrl(targetPath);
+  };
+
+  public listFilePaths = async (directory: string): Promise<string[]> => {
+    await this.ensureConnected();
+    const safeDirectory = normaliseDirectory(directory);
+    const paths: string[] = [];
+
+    for await (const entry of this.sirvClient.iterateFolderContents(
+      safeDirectory,
+    )) {
+      if (entry.isDirectory) {
+        continue;
+      }
+
+      const path = asString(entry.filename) ?? asString(entry.basename);
+
+      if (path) {
+        paths.push(path.startsWith("/") ? path : `${safeDirectory}/${path}`);
+      }
+    }
+
+    return paths;
+  };
+
+  public deleteFiles = async (
+    directory: string,
+    paths: string[],
+  ): Promise<WebsiteGalleryDeleteItemResultDto[]> => {
+    return this.deleteImages(directory, paths);
   };
 
   public renameImage = async (
@@ -509,6 +536,36 @@ export class SirvGallerySource implements WebsiteGallerySource {
     }
 
     return dto;
+  };
+
+  /** Sends one file to Sirv's upload API; throws when Sirv refuses it. */
+  private postFile = async (
+    targetPath: string,
+    file: WebsiteGalleryUploadInput,
+  ): Promise<void> => {
+    const token = await this.getToken();
+    const binary = Buffer.isBuffer(file.data)
+      ? file.data
+      : Buffer.from(file.data);
+    const apiUrl = new URL(`${this.baseApiUrl}/files/upload`);
+    apiUrl.searchParams.set("filename", targetPath);
+
+    const uploadResponse = await fetch(apiUrl.toString(), {
+      method: "POST",
+      // @ts-expect-error Buffer is not assignable to BodyInit
+      body: binary,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "content-type": file.contentType || "application/octet-stream",
+        "content-length": String(binary.byteLength),
+      },
+    });
+
+    if (!uploadResponse.ok) {
+      throw new Error(
+        `Sirv upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`,
+      );
+    }
   };
 
   private getToken = async (): Promise<string> => {

@@ -317,6 +317,82 @@ describe("SirvGallerySource", () => {
     ]);
   });
 
+  it("uploads any file and returns its CDN URL without reading it back", async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: vi.fn().mockResolvedValue({ token: "sirv-token" }),
+      })
+      .mockResolvedValueOnce({ ok: true, status: 200, statusText: "OK" });
+
+    const url = await createSource().uploadFile("/chapelle/document", {
+      filename: "featured_event_document.pdf",
+      data: Buffer.from("%PDF-"),
+      contentType: "application/pdf",
+    });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.sirv.com/v2/files/upload?filename=%2Fchapelle%2Fdocument%2Ffeatured_event_document.pdf",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer sirv-token",
+          "content-type": "application/pdf",
+        }),
+      }),
+    );
+    expect(getFileInfoMock).not.toHaveBeenCalled();
+    expect(url).toBe(
+      "https://archers-chapelle.sirv.com/chapelle/document/featured_event_document.pdf",
+    );
+  });
+
+  it("throws when Sirv refuses a file upload", async () => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: vi.fn().mockResolvedValue({ token: "sirv-token" }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 413,
+        statusText: "Payload Too Large",
+      });
+
+    await expect(
+      createSource().uploadFile("/chapelle/document", {
+        filename: "featured_event_document.pdf",
+        data: Buffer.from("%PDF-"),
+        contentType: "application/pdf",
+      }),
+    ).rejects.toThrow("Sirv upload failed: 413 Payload Too Large");
+  });
+
+  it("lists every file of a folder, not only images, and skips sub-folders", async () => {
+    iterateFolderContentsMock.mockReturnValue(
+      createAsyncGenerator([
+        { filename: "featured_event_document.pdf", isDirectory: false },
+        {
+          filename: "/chapelle/document/featured_event_document.png",
+          isDirectory: false,
+        },
+        { filename: "archives", isDirectory: true },
+      ]),
+    );
+
+    await expect(
+      createSource().listFilePaths("/chapelle/document"),
+    ).resolves.toEqual([
+      "/chapelle/document/featured_event_document.pdf",
+      "/chapelle/document/featured_event_document.png",
+    ]);
+  });
+
   it("renames an image while keeping extension by default", async () => {
     const { SirvApiError } = await import("@sirv/rest-api-js");
     getFileInfoMock
