@@ -7,7 +7,9 @@ Companion to [registre-des-traitements.md](registre-des-traitements.md). These i
 - [ ] Fill **legal identity** in Admin → Paramètres du site: registered office (not the gym), publication director (président·e), RNA, SIRET if any, hosting provider name / address / phone.
 - [ ] Check `/legal-notice` and `/privacy-policy` show those values.
 - [ ] Confirm Mailtrap, Sirv, and the hosting provider each have a **data-processing agreement** (DPA) covering the association.
+  - [x] Mailtrap: EU-region account (`eu.mailtrap.io`) since December 2026; [DPA](https://mailtrap.io/dpa/) accepted, plus the EU Data Region privacy and terms addenda.
 - [ ] If a processor stores data **outside the EEA**, record the safeguards (e.g. standard contractual clauses) and keep the privacy page accurate.
+  - Mailtrap: e-mail data is stored in Mailtrap's EU region, which shares no data with its global infrastructure.
 - [ ] Name **who answers data-subject requests** (access, rectification, erasure, objection). Target: **one month**.
 
 ## Ongoing
