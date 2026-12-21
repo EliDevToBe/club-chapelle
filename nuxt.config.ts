@@ -52,7 +52,7 @@ export default defineNuxtConfig({
     // Mailtrap transactional (sandbox vs production via MAILTRAP_USE_SANDBOX)
     mailtrapApiKey: process.env.MAILTRAP_API_KEY ?? "",
     mailtrapUseSandbox: process.env.MAILTRAP_USE_SANDBOX === "true",
-    mailtrapInboxId: process.env.MAILTRAP_INBOX_ID ?? "",
+    mailtrapSandboxId: process.env.MAILTRAP_SANDBOX_ID ?? "",
     mailtrapFromEmail: process.env.MAILTRAP_FROM_EMAIL ?? "",
     mailtrapFromName:
       process.env.MAILTRAP_FROM_NAME ?? "Les Archers de la Chapelle",

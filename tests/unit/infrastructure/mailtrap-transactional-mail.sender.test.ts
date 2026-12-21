@@ -4,7 +4,7 @@ import { MailtrapTransactionalMailSender } from "~~/infrastructure/mail/mailtrap
 describe("MailtrapTransactionalMailSender", () => {
   it("forwards template_variables to Mailtrap send", async () => {
     const send = vi.fn().mockResolvedValue(undefined);
-    const sender = new MailtrapTransactionalMailSender({ send } as never);
+    const sender = new MailtrapTransactionalMailSender({ send });
 
     await sender.sendTemplateEmail({
       templateId: "4c226edb-5687-4870-88b4-aea6c6a572a8",

@@ -21,10 +21,7 @@
           {{ ui.copy.edit }}
         </span>
       </template>
-      <span v-else :class="ui.placeholder">
-        <UIcon name="i-ph-image-duotone" :class="ui.placeholderIcon" />
-        {{ ui.copy.add }}
-      </span>
+      <FeaturedEventPicturePlaceholder v-else />
     </button>
 
     <template #content>
@@ -132,6 +129,7 @@
 <script setup lang="ts">
 import type { TabsItem } from "@nuxt/ui";
 import FeaturedEventGalleryPicker from "~/components/home/FeaturedEventGalleryPicker.vue";
+import FeaturedEventPicturePlaceholder from "~/components/home/FeaturedEventPicturePlaceholder.vue";
 import { featuredEventImageUrlSchema } from "~~/shared/website/featured-event.schema";
 import {
   isAcceptedPromotionPictureType,
@@ -163,9 +161,6 @@ const ui = {
   overlay:
     "absolute inset-0 flex items-center justify-center gap-2 bg-black/40 font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
   overlayIcon: "size-6",
-  placeholder:
-    "flex aspect-[3/2] w-full flex-col items-center justify-center gap-2 border-2 border-dashed border-current font-medium opacity-80 group-hover:opacity-100",
-  placeholderIcon: "size-10",
   panel: "flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-3 p-3",
   tabs: "w-full",
   tabBody: "flex flex-col gap-2",
@@ -343,4 +338,12 @@ const removePicture = (): void => {
   urlDraft.value = "";
   isOpen.value = false;
 };
+
+/** Opens the panel on its upload tab, for a section that starts the edit here. */
+const open = (): void => {
+  activeTab.value = "upload";
+  isOpen.value = true;
+};
+
+defineExpose({ open });
 </script>
