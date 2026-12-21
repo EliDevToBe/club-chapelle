@@ -8,7 +8,7 @@ export const DEFAULT_FEATURED_EVENT: FeaturedEvent = {
   background: DEFAULT_FEATURED_EVENT_BACKGROUND,
   title: "T.E.A.M - Tournoi par équipe d'archers mixte",
   image_url: "",
-  image_alt: "Archère en pleine visée lors d'un tournoi",
+  image_alt: "",
   paragraphs: [
     [
       {
