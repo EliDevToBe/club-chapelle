@@ -2,7 +2,7 @@
 
 You implement in this repo. Delegate only when the threshold below is met. Keep changes aligned with the product sources of truth.
 
-Coding conventions live in [`.cursor/rules/`](.cursor/rules/) (always-apply and glob-scoped). Do not restate them here.
+Coding conventions live in [`.cursor/rules/`](.cursor/rules/). Do not restate them here. Unless your tool has already loaded them, **read them before your first edit, commit or pull request**: every rule marked `alwaysApply: true`, plus those whose `globs` match the files you touch. They also cover commit messages and pull request descriptions, not only code.
 
 ## Product source of truth
 

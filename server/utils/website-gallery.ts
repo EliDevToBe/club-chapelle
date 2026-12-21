@@ -4,10 +4,23 @@ import type { DeleteGalleryImagesBody } from "~~/application/website/delete-webs
 import { ApiError } from "~~/server/utils/api-error";
 import { API_ERROR_REASON } from "~~/shared/api-error-reasons";
 import { asTrimmedString } from "~~/shared/utils/base-string.helper";
+import { GALLERY_PICTURE_MAX_BYTES } from "~~/shared/website/gallery-upload";
 
 type RenameGalleryImageBody = {
   path?: unknown;
   newName?: unknown;
+};
+
+/** Rejects a request announcing more than the size limit before reading it. */
+export const assertGalleryUploadRequestSize = (
+  contentLength: string | undefined,
+): void => {
+  const length = Number(contentLength);
+
+  // Leaves room for the multipart boundaries and headers around the files.
+  if (Number.isFinite(length) && length > GALLERY_PICTURE_MAX_BYTES + 64_000) {
+    throw ApiError(API_ERROR_REASON.website.picture_too_large);
+  }
 };
 
 export const parseGalleryUploadParts = (
@@ -31,6 +44,14 @@ export const parseGalleryUploadParts = (
 
   if (files.length === 0) {
     throw ApiError(API_ERROR_REASON.website.no_valid_files);
+  }
+
+  const totalBytes = files.reduce((total, file) => {
+    return total + file.data.byteLength;
+  }, 0);
+
+  if (totalBytes > GALLERY_PICTURE_MAX_BYTES) {
+    throw ApiError(API_ERROR_REASON.website.picture_too_large);
   }
 
   return files;

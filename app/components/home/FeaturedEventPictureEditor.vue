@@ -179,11 +179,11 @@ const ui = {
     gallery: "Galerie",
     linkTab: "Lien",
     chooseFile: "Choisir une image ou la glisser ici",
-    fileHint: "JPEG, PNG ou WebP, 5 Mo maximum",
+    fileHint: "JPEG, PNG ou WebP, 4 Mo maximum",
     pendingNote:
       "sera envoyée à l'enregistrement et remplacera l'image promotionnelle.",
     wrongType: "Format non pris en charge : choisissez un JPEG, PNG ou WebP.",
-    tooLarge: "Image trop lourde : 5 Mo maximum.",
+    tooLarge: "Image trop lourde : 4 Mo maximum.",
     edit: "Modifier l'image",
     editAria: "Modifier l'image de l'événement",
     add: "Ajouter une image",
