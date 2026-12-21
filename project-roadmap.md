@@ -216,6 +216,8 @@ Covers the product through **v1.5** (not v2 calendars, not online payment). **No
 - [x] ✅ **Shell:** sticky header (glyph, uppercase nav, account menu, dark bar on scroll), **CONTACT** marquee band, black contact footer with form, crest, legal links, and affiliations.
 - [x] ✅ **Featured event editing:** rich-text paragraphs (incl. `white` text colour), Admin-picked **background** (white, light grey, orange texture), **in-place** edit in the section's layout, picture **upload** to Sirv (`<SIRV_DIRECTORY>/marketing/promotion_picture.<ext>`, Admin-only route), gallery pick, or link.
 - [x] ✅ **Home one-pager:** hero, featured event (Admin-editable `featured_event`), Découvrir cards, Philosophie + carousel, Informations (tarifs, créneaux); `/infos` redirects to `/#informations`; scroll-reveal (reduced-motion aware). Placeholder photos (Unsplash) until the club provides its own.
+- [x] ✅ **La vie du club:** static page `/club-life` for signed-in users (photo strip, a typical session, split-screen chapters, moments of the year, club values), opened from its Découvrir card.
+- [ ] **La vie du club content:** club to review the draft copy and provide its own photos (placeholders for now).
 - [x] ✅ **Member surfaces:** compact footer on `/admin`, `/settings`, `/competitions`, the auth pages, and the legal pages; split login / password pages with the crest panel; error page inside the site shell; stacked tarifs and créneaux lists (Jost caps label, `->` detail).
 
 ---
@@ -267,6 +269,7 @@ _Can ship after v2 or be pulled earlier if the club prioritises fee follow-up._
 
 | Date       | Change                                                                 |
 | ---------- | ---------------------------------------------------------------------- |
+| 2026-12-21 | **La vie du club:** static page `/club-life` for signed-in users, opened from the Découvrir card once signed in (visitors keep the Facebook link); draft copy and placeholder photos. |
 | 2026-12-21 | **Mailtrap EU region:** transactional mail moves to Mailtrap's EU region via an in-house `fetch` client (`infrastructure/mail/mailtrap-eu.client.ts`; the official SDK cannot target EU hosts); `mailtrap` package removed; templates recreated in the EU account (real `passwordChanged` template replaces the placeholder); `MAILTRAP_INBOX_ID` renamed `MAILTRAP_SANDBOX_ID`. |
 | 2026-12-16 | **Featured event editing:** rich text + `white` colour preset, `background` field (3 named backgrounds), in-place Admin editing, promotion picture upload (`POST /api/admin/website-config/featured-event/picture` → Sirv `<SIRV_DIRECTORY>/marketing/promotion_picture.<ext>`), gallery pick. |
 | 2026-12-11 | **Release sync is manual:** no automatic merge of `main` back into `develop` after a release; **Sync develop with main** (`.github/workflows/sync-develop-with-main.yml`) is run by hand only after a hotfix merged straight to `main`. Supersedes the 2026-07-04 entry. |
