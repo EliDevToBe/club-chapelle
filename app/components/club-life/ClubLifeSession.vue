@@ -7,6 +7,12 @@
 
     <div :class="ui.track">
       <div :class="ui.range" aria-hidden="true">
+        <!-- Before the arrow, so that the arrow is drawn over the rings. -->
+        <span :class="ui.target">
+          <span :class="ui.targetRing">
+            <span :class="ui.targetCentre" />
+          </span>
+        </span>
         <div
           ref="flight"
           :class="[ui.flight, { 'arrow-flight': !hasLanded }]"
@@ -20,11 +26,6 @@
             <path d="M156 2l20 6-20 6 5-6z" />
           </svg>
         </div>
-        <span :class="ui.target">
-          <span :class="ui.targetRing">
-            <span :class="ui.targetCentre" />
-          </span>
-        </span>
       </div>
 
       <ol :class="ui.steps">
