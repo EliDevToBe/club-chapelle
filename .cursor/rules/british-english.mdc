@@ -7,6 +7,8 @@ alwaysApply: true
 
 Use **British English** (en-GB) in documentation, comments, user-facing copy, agent definitions, and Cursor rules.
 
+**Commit messages, pull request titles and pull request descriptions** are written in British English too, even when the change is about French user-facing copy. Quote French UI strings as they appear (e.g. « Ajouter une image »), but write the surrounding text in English.
+
 **Examples:** behaviour, organisation, authorisation, favour, customise, customisation, customisable, recognise, summarise, specialised, authorisation.
 
 **Do not** change **identifiers** required by tools or libraries (e.g. Biome `organizeImports`, Vite `optimizeDeps`, Vue/Nuxt `color` props, Tailwind class names, npm package names).
