@@ -40,6 +40,7 @@
 
         <FeaturedEventPictureEditor
           v-if="isEditing"
+          ref="pictureEditorRef"
           v-model:url="formState.image_url"
           v-model:alt="formState.image_alt"
           v-model:pending-file="pendingPicture"
@@ -55,6 +56,19 @@
           loading="lazy"
           decoding="async"
         />
+        <!--
+          Hidden event only: the visible one shows Admins what visitors see.
+        -->
+        <button
+          v-else-if="isAdmin && !featuredEvent.enabled"
+          type="button"
+          :class="ui.picturePlaceholder"
+          :aria-label="ui.copy.addPictureAria"
+          :disabled="pending"
+          @click="editPicture"
+        >
+          <FeaturedEventPicturePlaceholder compact />
+        </button>
 
         <div :class="ui.body">
           <ContentTextWrapper :class="backgroundStyle.textClass">
@@ -114,6 +128,7 @@
 import FeaturedEventCtaEditor from "~/components/home/FeaturedEventCtaEditor.vue";
 import FeaturedEventEditBar from "~/components/home/FeaturedEventEditBar.vue";
 import FeaturedEventPictureEditor from "~/components/home/FeaturedEventPictureEditor.vue";
+import FeaturedEventPicturePlaceholder from "~/components/home/FeaturedEventPicturePlaceholder.vue";
 import ContentTextWrapper from "~/components/layout/ContentTextWrapper.vue";
 import SiteSection from "~/components/layout/SiteSection.vue";
 import ChapButton from "~/components/ui/ChapButton.vue";
@@ -143,10 +158,13 @@ const ui = {
   hiddenNotice: "text-sm text-muted",
   grid: "grid grid-cols-1 items-center gap-10 md:grid-cols-12 md:gap-x-2.5",
   image: "w-full max-h-96 object-contain md:col-span-7",
+  picturePlaceholder:
+    "group block w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-not-allowed md:col-span-7",
   body: "flex flex-col gap-6 md:col-span-4 md:col-start-9 lg:col-span-4 lg:col-start-9",
   editorSurface: "bg-transparent",
   copy: {
     editAria: "Modifier l'événement à la une",
+    addPictureAria: "Ajouter une image à l'événement",
     hiddenNotice: "Masqué pour les visiteurs",
     paragraphs: "Texte de l'événement",
     paragraphsPlaceholder: "Texte de l'événement…",
@@ -246,6 +264,17 @@ const enterEdit = (): void => {
   pendingDocument.value = null;
   savedFormSnapshot.value = JSON.stringify(formState);
   isEditing.value = true;
+};
+
+const pictureEditorRef = useTemplateRef<{ open: () => void }>(
+  "pictureEditorRef",
+);
+
+/** Starts the edit with the picture panel open. */
+const editPicture = async (): Promise<void> => {
+  enterEdit();
+  await nextTick();
+  pictureEditorRef.value?.open();
 };
 
 const cancelEdit = (): void => {
