@@ -57,27 +57,28 @@ const { instagramUrl, facebookUrl } = await useSiteSettings();
 // The session is already resolved by the global auth middleware.
 const { user } = useAuthUser();
 
-/** Logged-in users get the contests page; visitors keep the club's Facebook page. */
-const contestsLink = computed<Pick<DiscoverCard, "to" | "isExternal">>(() => {
+/** Logged-in users get the page; visitors keep the club's Facebook page. */
+const memberPageLink = (
+  path: string,
+): Pick<DiscoverCard, "to" | "isExternal"> => {
   if (user.value) {
-    return { to: "/contests", isExternal: false };
+    return { to: path, isExternal: false };
   }
 
   return { to: facebookUrl.value, isExternal: true };
-});
+};
 
-/** Images are landscape placeholders (Unsplash License); cards without a page of their own point to the club's social pages for now. */
+/** Images are landscape placeholders (Unsplash License); cards without a page the user can open point to the club's social pages. */
 const cards = computed<DiscoverCard[]>(() => {
   return [
     {
       label: "La vie du club",
-      to: facebookUrl.value,
-      isExternal: true,
+      ...memberPageLink("/club-life"),
       image: heroClubLifeThumbnail,
     },
     {
       label: "Les concours",
-      ...contestsLink.value,
+      ...memberPageLink("/contests"),
       image: competitionThumbnail,
       // 2× crop toward the right of the photo, written as a `transform` around the centre so the shared
       // hover `scale` still zooms from the frame centre. Shifts are percentages of the frame: a fixed pixel
