@@ -23,9 +23,9 @@ This document describes goals, functional requirements, role permissions, domain
 
 | Area                    | Purpose                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| **Landing**             | One-pager: hero welcome, Admin-editable **featured event**, **Découvrir** cards (**La vie du club** opens `/club-life`; the others are social links for now), club philosophy with the curated carousel, and **Informations** (`#informations`). |
+| **Landing**             | One-pager: hero welcome, Admin-editable **featured event**, **Découvrir** cards (social links for visitors; once signed in, **La vie du club** opens `/club-life` and **Les concours** opens `/contests`), club philosophy with the curated carousel, and **Informations** (`#informations`). |
 | **Infos**               | The landing **Informations** section (introduction, tarifs, créneaux—see **Editable public content**); `/infos` redirects to `/#informations`. |
-| **La vie du club**      | Public **static** page (`/club-life`) on the spirit of the club: photos, titles, and text written in the code, not Admin-editable. Opened from its **Découvrir** card. |
+| **La vie du club**      | **Static** page (`/club-life`) on the spirit of the club, for **signed-in users only** for now (visitors are sent to the landing): photos, titles, and text written in the code, not Admin-editable. Opened from its **Découvrir** card. |
 | **Contact**             | Footer block on the **landing** and **Actualités** (not on **La vie du club**, legal, auth, or member pages) (anchor `#contact`; `/contact` redirects there): **site settings** (email, address, social links) plus the **contact form**; not a CMS page. |
 | **Actualités**          | Public **Facebook feed** (v0.8): read-only recent posts with links to each post on Facebook.         |
 | **Legal notice**        | LCEN publisher and host identification (`/legal-notice`); identity fields from **site settings**. |
