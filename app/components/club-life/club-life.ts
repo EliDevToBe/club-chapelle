@@ -14,3 +14,14 @@ export type ClubLifeValue = {
   label: string;
   text: string;
 };
+
+export type ClubLifeStep = {
+  title: string;
+  text: string;
+};
+
+export type ClubLifeMoment = {
+  title: string;
+  text: string;
+  image: ContentImage;
+};

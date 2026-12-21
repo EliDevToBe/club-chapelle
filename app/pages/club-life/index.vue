@@ -6,7 +6,19 @@
       :images="OPENING_IMAGES"
     />
 
+    <ClubLifeSession
+      title="Une séance type"
+      :text="SESSION_TEXT"
+      :steps="SESSION_STEPS"
+    />
+
     <ClubLifeLookbook :chapters="CHAPTERS" />
+
+    <ClubLifeMoments
+      title="Au fil de l’année"
+      :text="MOMENTS_TEXT"
+      :moments="MOMENTS"
+    />
 
     <ClubLifeValues
       title="L’esprit du club"
@@ -21,10 +33,14 @@ import competitionThumbnail from "~/assets/competition_thumbnail.webp";
 import heroClubLifeThumbnail from "~/assets/hero_clublife_thumbnail.webp";
 import homeHeroImage from "~/assets/zach_hero.webp";
 import ClubLifeLookbook from "~/components/club-life/ClubLifeLookbook.vue";
+import ClubLifeMoments from "~/components/club-life/ClubLifeMoments.vue";
 import ClubLifeOpening from "~/components/club-life/ClubLifeOpening.vue";
+import ClubLifeSession from "~/components/club-life/ClubLifeSession.vue";
 import ClubLifeValues from "~/components/club-life/ClubLifeValues.vue";
 import type {
   ClubLifeChapter,
+  ClubLifeMoment,
+  ClubLifeStep,
   ClubLifeValue,
 } from "~/components/club-life/club-life";
 import type { ContentImage } from "~/components/content/content-story";
@@ -40,7 +56,7 @@ useHead({
 
 /*
  * Static page: the copy is a first draft for the club to review, and the photos are placeholders
- * (Unsplash License, or home page thumbnails) until the club provides its own.
+ * (Unsplash License, some through Lorem Picsum, or home page thumbnails) until the club provides its own.
  */
 const INTRO =
   "Un arc, une cible et, surtout, des gens. Depuis 2013, les Archers de la Chapelle font vivre le tir à l’arc dans le 18e\u00A0arrondissement, en salle comme en extérieur, avec le même plaisir de se retrouver.";
@@ -85,12 +101,34 @@ const OPENING_IMAGES: ContentImage[] = [
   ),
 ];
 
+const SESSION_TEXT =
+  "Pas besoin d’être un·e as du viseur pour se sentir à l’aise. Une séance suit toujours le même fil, et on le prend vite.";
+
+const SESSION_STEPS: ClubLifeStep[] = [
+  {
+    title: "On s’installe",
+    text: "On salue tout le monde, on assemble son arc et on place les cibles ensemble.",
+  },
+  {
+    title: "On s’échauffe",
+    text: "Les épaules, le dos, puis quelques flèches de près pour retrouver le geste.",
+  },
+  {
+    title: "On tire",
+    text: "Une volée, on va chercher ses flèches, on recommence. Chacun·e avance à son rythme.",
+  },
+  {
+    title: "On range",
+    text: "On démonte, on range la salle à plusieurs et la conversation continue jusqu’à la porte.",
+  },
+];
+
 const CHAPTERS: ClubLifeChapter[] = [
   {
     kicker: "Les entraînements",
     title: "Un même pas de tir",
     paragraphs: [
-      "On pose son sac, on monte son arc, on prend des nouvelles. Puis la ligne se forme et le silence s’installe\u00A0: chacun·e face à sa cible, toutes et tous au même rythme.",
+      "Il y a ce moment où la ligne se forme et où le silence s’installe\u00A0: chacun·e face à sa cible, toutes et tous au même rythme.",
       "Arc classique, arc nu ou arc à poulies, premières flèches ou saison de compétition en tête\u00A0: les pratiques et les niveaux se mélangent, et c’est ce qui fait le charme de nos séances.",
       "Entre deux volées, on marche ensemble jusqu’aux cibles. C’est souvent là que naissent les conseils, les fous rires et les amitiés.",
     ],
@@ -128,6 +166,43 @@ const CHAPTERS: ClubLifeChapter[] = [
       alt: "Archers et cibles alignés sur un grand terrain lors d’un concours en extérieur",
     },
     imageFocusClass: "object-[60%_center]",
+  },
+];
+
+const MOMENTS_TEXT =
+  "Le club ne vit pas qu’au gymnase. On défile, on se met au vert, on part en concours\u00A0: autant d’occasions de se retrouver.";
+
+/** Stand-in photos, not taken at these moments, hence their empty `alt`. */
+const placeholderImage = (
+  photoId: number,
+  [width, height]: [width: number, height: number],
+): ContentImage => {
+  return {
+    src: `https://picsum.photos/id/${photoId}/${width}/${height}`,
+    alt: "",
+  };
+};
+
+const MOMENTS: ClubLifeMoment[] = [
+  {
+    title: "Le parcours nature",
+    text: "Les cibles se cachent dans le paysage, on les cherche ensemble.",
+    image: placeholderImage(177, [1500, 1000]),
+  },
+  {
+    title: "Le défilé des Vendanges",
+    text: "Tenue du club et bonne humeur dans les rues du 18e.",
+    image: placeholderImage(342, [900, 1200]),
+  },
+  {
+    title: "La partie de jardin",
+    text: "Une grande table, du soleil et chacun·e apporte quelque chose.",
+    image: placeholderImage(292, [1200, 1200]),
+  },
+  {
+    title: "Les retours de concours",
+    text: "Avec ou sans médaille, on se raconte toutes les flèches.",
+    image: placeholderImage(129, [900, 1200]),
   },
 ];
 

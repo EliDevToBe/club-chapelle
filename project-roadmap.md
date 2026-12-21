@@ -216,7 +216,7 @@ Covers the product through **v1.5** (not v2 calendars, not online payment). **No
 - [x] ✅ **Shell:** sticky header (glyph, uppercase nav, account menu, dark bar on scroll), **CONTACT** marquee band, black contact footer with form, crest, legal links, and affiliations.
 - [x] ✅ **Featured event editing:** rich-text paragraphs (incl. `white` text colour), Admin-picked **background** (white, light grey, orange texture), **in-place** edit in the section's layout, picture **upload** to Sirv (`<SIRV_DIRECTORY>/marketing/promotion_picture.<ext>`, Admin-only route), gallery pick, or link.
 - [x] ✅ **Home one-pager:** hero, featured event (Admin-editable `featured_event`), Découvrir cards, Philosophie + carousel, Informations (tarifs, créneaux); `/infos` redirects to `/#informations`; scroll-reveal (reduced-motion aware). Placeholder photos (Unsplash) until the club provides its own.
-- [x] ✅ **La vie du club:** public static page `/club-life` (photo strip, split-screen chapters, club values), opened from its Découvrir card.
+- [x] ✅ **La vie du club:** public static page `/club-life` (photo strip, a typical session, split-screen chapters, moments of the year, club values), opened from its Découvrir card.
 - [ ] **La vie du club content:** club to review the draft copy and provide its own photos (placeholders for now).
 - [x] ✅ **Member surfaces:** compact footer on `/admin`, `/settings`, `/competitions`, the auth pages, and the legal pages; split login / password pages with the crest panel; error page inside the site shell; stacked tarifs and créneaux lists (Jost caps label, `->` detail).
 
