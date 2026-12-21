@@ -1,26 +1,34 @@
-import { MailtrapClient } from "mailtrap";
 import type {
   SendTemplateEmailInput,
   SendTransactionalEmailInput,
   TransactionalMailPort,
 } from "~~/application/ports/transactional-mail.port";
+import {
+  MailtrapEuClient,
+  type MailtrapEuMail,
+} from "~~/infrastructure/mail/mailtrap-eu.client";
 
 export type MailtrapTransactionalMailConfig = {
   apiKey: string;
   sandbox: boolean;
-  testInboxId?: number;
+  sandboxId?: number;
+};
+
+/** The one call the sender needs; lets tests pass a fake client. */
+export type MailtrapSendClient = {
+  send: (mail: MailtrapEuMail) => Promise<void>;
 };
 
 export const MAILTRAP_TEMPLATES_IDS = {
-  forgotPassword: "93f3dab6-d896-4318-bd57-2328b47dea6a",
-  invitation: "9508cd9c-65c8-4bb3-9d06-efff128869c9",
-  contact: "2fe93e03-e9f1-4f07-b442-6c7d179489cb",
-  changeEmail: "638e14e0-6e33-4799-8ac6-1f2c1fd305b8",
-  passwordChanged: "6770ec90-524b-4d34-93f3-461f16132b2c",
+  forgotPassword: "2a06a10b-c4dd-4489-967e-b9be75d71e37",
+  invitation: "bd3e5778-0b40-41ca-8fc2-318230ba598a",
+  contact: "c8930342-a0e9-46e5-816e-480efd7cf182",
+  changeEmail: "4d1bdd16-2c7f-4bf1-8f08-dcb7439ffc90",
+  passwordChanged: "f7784c39-4ff3-4a58-a578-fd0c08093173",
 } as const;
 
 export class MailtrapTransactionalMailSender implements TransactionalMailPort {
-  constructor(private readonly client: MailtrapClient) {}
+  constructor(private readonly client: MailtrapSendClient) {}
 
   public sendTransactionalEmail = async (
     input: SendTransactionalEmailInput,
@@ -52,11 +60,10 @@ export class MailtrapTransactionalMailSender implements TransactionalMailPort {
 export const createMailtrapTransactionalMailSender = (
   config: MailtrapTransactionalMailConfig,
 ): TransactionalMailPort => {
-  const client = new MailtrapClient({
+  const client = new MailtrapEuClient({
     token: config.apiKey,
     sandbox: config.sandbox,
-    testInboxId: config.sandbox ? config.testInboxId : undefined,
-    bulk: false,
+    sandboxId: config.sandbox ? config.sandboxId : undefined,
   });
   return new MailtrapTransactionalMailSender(client);
 };
