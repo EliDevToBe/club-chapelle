@@ -13,7 +13,7 @@
 
   <ChapAccordionContentWrapper>
     <ChapAccordionContentAction
-      description="Sélectionnez les images à afficher dans le carrousel public."
+      description="Sélectionnez les images à afficher dans le carrousel public. Envoi : 4 Mo maximum par image."
     >
       <template #primary>
         <UButton
@@ -154,6 +154,7 @@ import {
   getGalleryPageSize,
   getGalleryPageSlice,
 } from "~~/shared/website/gallery-pagination";
+import { splitGalleryPicturesBySize } from "~~/shared/website/gallery-upload";
 import type {
   HomepageCarouselItemDto,
   WebsiteGalleryImageDto,
@@ -385,13 +386,28 @@ const onFilesPicked = async (event: Event): Promise<void> => {
 
   const input = event.target as HTMLInputElement | null;
   const files = input?.files ? Array.from(input.files) : [];
-  if (files.length === 0) {
+  if (!input || files.length === 0) {
+    return;
+  }
+
+  const { accepted, tooLarge } = splitGalleryPicturesBySize(files);
+
+  if (tooLarge.length > 0) {
+    const names = tooLarge.map((file) => file.name).join(", ");
+    addToastError({
+      title: "Images trop lourdes",
+      description: `4 Mo maximum par image. Non envoyée(s) : ${names}.`,
+    });
+  }
+
+  if (accepted.length === 0) {
+    input.value = "";
     return;
   }
 
   isUploading.value = true;
   try {
-    const response = await uploadPictures(files);
+    const response = await uploadPictures(accepted);
     const failedCount = response.results.filter((item) => !item.success).length;
     const successCount = response.results.length - failedCount;
 
@@ -404,7 +420,7 @@ const onFilesPicked = async (event: Event): Promise<void> => {
 
     if (failedCount > 0) {
       addToastError({
-        title: "Envoi partiel",
+        title: successCount > 0 ? "Envoi partiel" : "Échec de l'envoi",
         description: `${failedCount} image(s) n'ont pas pu être envoyées.`,
       });
     }
@@ -415,9 +431,7 @@ const onFilesPicked = async (event: Event): Promise<void> => {
     });
   } finally {
     isUploading.value = false;
-    if (input) {
-      input.value = "";
-    }
+    input.value = "";
   }
 };
 

@@ -9,9 +9,11 @@ import {
   vi,
 } from "vitest";
 import { API_ERROR_REASON } from "~~/shared/api-error-reasons";
+import { GALLERY_PICTURE_MAX_BYTES } from "~~/shared/website/gallery-upload";
 
 const {
   useRuntimeConfigMock,
+  getRequestHeaderMock,
   readMultipartFormDataMock,
   readBodyMock,
   uploadImagesMock,
@@ -29,6 +31,7 @@ const {
 
   return {
     useRuntimeConfigMock: vi.fn(),
+    getRequestHeaderMock: vi.fn(),
     readMultipartFormDataMock: vi.fn(),
     readBodyMock: vi.fn(),
     uploadImagesMock: uploadImages,
@@ -53,6 +56,7 @@ vi.mock("h3", async () => {
   return {
     ...actual,
     defineEventHandler: (handler: unknown) => handler,
+    getRequestHeader: getRequestHeaderMock,
     readMultipartFormData: readMultipartFormDataMock,
     readBody: readBodyMock,
   };
@@ -118,6 +122,9 @@ beforeEach(() => {
     sirvCdnDomain: "https://cdn.example.com",
     sirvDirectory: "/chapelle",
   }));
+  readMultipartFormDataMock.mockClear();
+  uploadImagesMock.mockClear();
+  getRequestHeaderMock.mockReturnValue("1000");
   readMultipartFormDataMock.mockResolvedValue([
     {
       name: "files",
@@ -241,6 +248,47 @@ describe("Admin gallery upload and rename endpoints", () => {
       statusCode: 400,
       data: { reason: API_ERROR_REASON.website.no_files_provided },
     });
+  });
+
+  it("rejects a request announcing more than the size limit before reading it", async () => {
+    getRequestHeaderMock.mockReturnValue(String(GALLERY_PICTURE_MAX_BYTES * 2));
+
+    await expect(uploadGalleryImagesHandler(adminEvent)).rejects.toMatchObject({
+      statusCode: 413,
+      data: { reason: API_ERROR_REASON.website.picture_too_large },
+    });
+    expect(readMultipartFormDataMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects pictures that exceed the size limit together", async () => {
+    getRequestHeaderMock.mockReturnValue(undefined);
+    const picture = {
+      name: "files",
+      filename: "arc.jpg",
+      data: Buffer.alloc(GALLERY_PICTURE_MAX_BYTES / 2 + 1),
+      type: "image/jpeg",
+    };
+    readMultipartFormDataMock.mockResolvedValue([picture, picture]);
+
+    await expect(uploadGalleryImagesHandler(adminEvent)).rejects.toMatchObject({
+      statusCode: 413,
+      data: { reason: API_ERROR_REASON.website.picture_too_large },
+    });
+    expect(uploadImagesMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts a picture of exactly the size limit", async () => {
+    readMultipartFormDataMock.mockResolvedValue([
+      {
+        name: "files",
+        filename: "arc.jpg",
+        data: Buffer.alloc(GALLERY_PICTURE_MAX_BYTES),
+        type: "image/jpeg",
+      },
+    ]);
+
+    await uploadGalleryImagesHandler(adminEvent);
+    expect(uploadImagesMock).toHaveBeenCalledOnce();
   });
 
   it("renames an uploaded image", async () => {
