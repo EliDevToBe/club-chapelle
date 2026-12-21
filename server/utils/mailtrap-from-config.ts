@@ -15,7 +15,7 @@ const buildMailtrapFromEvent = (event: H3Event): MailtrapFromEvent => {
   const config = useRuntimeConfig(event);
   const {
     mailtrapApiKey: apiKey,
-    mailtrapInboxId: inboxIdRaw,
+    mailtrapSandboxId: sandboxIdRaw,
     mailtrapFromEmail: fromEmail,
     mailtrapFromName: fromName,
   } = config;
@@ -28,20 +28,20 @@ const buildMailtrapFromEvent = (event: H3Event): MailtrapFromEvent => {
     throw ApiError(API_ERROR_REASON.mail.sender_not_configured);
   }
 
-  let testInboxId: number | undefined;
+  let sandboxId: number | undefined;
   if (sandbox) {
-    const parsed = Number.parseInt(inboxIdRaw, 10);
+    const parsed = Number.parseInt(sandboxIdRaw, 10);
     if (!Number.isFinite(parsed) || parsed <= 0) {
       throw ApiError(API_ERROR_REASON.mail.sandbox_inbox_not_configured);
     }
-    testInboxId = parsed;
+    sandboxId = parsed;
   }
 
   return {
     mail: createMailtrapTransactionalMailSender({
       apiKey,
       sandbox,
-      testInboxId,
+      sandboxId,
     }),
     fromEmail,
     fromName,

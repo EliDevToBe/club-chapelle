@@ -267,6 +267,7 @@ _Can ship after v2 or be pulled earlier if the club prioritises fee follow-up._
 
 | Date       | Change                                                                 |
 | ---------- | ---------------------------------------------------------------------- |
+| 2026-12-21 | **Mailtrap EU region:** transactional mail moves to Mailtrap's EU region via an in-house `fetch` client (`infrastructure/mail/mailtrap-eu.client.ts`; the official SDK cannot target EU hosts); `mailtrap` package removed; templates recreated in the EU account (real `passwordChanged` template replaces the placeholder); `MAILTRAP_INBOX_ID` renamed `MAILTRAP_SANDBOX_ID`. |
 | 2026-12-16 | **Featured event editing:** rich text + `white` colour preset, `background` field (3 named backgrounds), in-place Admin editing, promotion picture upload (`POST /api/admin/website-config/featured-event/picture` → Sirv `<SIRV_DIRECTORY>/marketing/promotion_picture.<ext>`), gallery pick. |
 | 2026-12-11 | **Release sync is manual:** no automatic merge of `main` back into `develop` after a release; **Sync develop with main** (`.github/workflows/sync-develop-with-main.yml`) is run by hand only after a hotfix merged straight to `main`. Supersedes the 2026-07-04 entry. |
 | 2026-10-29 | **Visual revamp — member surfaces:** compact member footer, split auth pages, error page in the shell, stacked tarifs/créneaux lists. |
