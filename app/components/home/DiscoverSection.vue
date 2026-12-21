@@ -71,8 +71,8 @@ const cards = computed<DiscoverCard[]>(() => {
   return [
     {
       label: "La vie du club",
-      to: facebookUrl.value,
-      isExternal: true,
+      to: "/club-life",
+      isExternal: false,
       image: heroClubLifeThumbnail,
     },
     {
