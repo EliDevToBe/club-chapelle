@@ -7,7 +7,12 @@
 
     <div :class="ui.track">
       <div :class="ui.range" aria-hidden="true">
-        <div :class="ui.flight" class="arrow-flight">
+        <div
+          ref="flight"
+          :class="[ui.flight, { 'arrow-flight': !hasLanded }]"
+          @animationstart="trackFlight"
+          @animationend="trackFlight"
+        >
           <svg viewBox="0 0 176 16" :class="ui.arrow" aria-hidden="true">
             <!-- Feathers, shaft, then tip. -->
             <path d="M0 1h20l8 7H8zM0 15h20l8-7H8z" />
@@ -44,6 +49,43 @@ defineProps<{
   steps: ClubLifeStep[];
 }>();
 
+const flight = useTemplateRef<HTMLElement>("flight");
+
+/** Once in the target, the arrow stays there until the page is opened again. */
+const hasLanded = ref(false);
+
+/**
+ * Coming from another page, this one first shows at the previous scroll position, then glides to the
+ * top. If that position is below the section, the flight starts out finished: that is no landing, so
+ * the arrow has to be seen before the target first. A reload keeps its scroll position, so there the
+ * arrow may start in the target.
+ */
+let canLand = useNuxtApp().isHydrating === true;
+
+/** Runs on both animation events, which fire whichever way the visitor scrolls. */
+const trackFlight = (): void => {
+  const isFlightOver = flight.value?.getAnimations().some((animation) => {
+    return animation.playState === "finished";
+  });
+
+  if (!isFlightOver) {
+    canLand = true;
+    return;
+  }
+
+  if (canLand) {
+    hasLanded.value = true;
+  }
+};
+
+onMounted(() => {
+  // On a reload the flight may be over before Vue listens for it. Otherwise it is too early to
+  // tell: the browser has not placed the arrow yet.
+  if (canLand) {
+    trackFlight();
+  }
+});
+
 const ui = {
   heading:
     "flex flex-col gap-6 md:grid md:grid-cols-2 md:items-end md:gap-x-2.5",
@@ -71,7 +113,10 @@ const ui = {
 </script>
 
 <style scoped>
-/* The arrow flies in as the section scrolls into view; elsewhere it is simply in the target. */
+/*
+ * The arrow flies in as the section scrolls into view. Without this class (once landed) or without
+ * support for it, the arrow is simply in the target.
+ */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .arrow-flight {
