@@ -21,8 +21,11 @@ export const PROMOTION_PICTURE_UPLOAD_ENDPOINT =
 
 export const PROMOTION_PICTURE_BASENAME = "promotion_picture";
 
-/** 5 MiB: enough for a sharp photo at the section's size. */
-export const PROMOTION_PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+/**
+ * 4 MiB: the picture goes through the site's server, and Vercel refuses request
+ * bodies over 4.5 MB.
+ */
+export const PROMOTION_PICTURE_MAX_BYTES = 4 * 1024 * 1024;
 
 /** Multipart field the picture is sent in. */
 export const PROMOTION_PICTURE_FIELD = "file";

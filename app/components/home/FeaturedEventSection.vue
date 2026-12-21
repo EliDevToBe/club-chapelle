@@ -345,7 +345,7 @@ const readFormEvent = (): FeaturedEvent | null => {
 const pictureUploadErrorMessage = (error: unknown): string => {
   switch (readApiErrorReason(error)) {
     case API_ERROR_REASON.website.picture_too_large:
-      return "Image trop lourde : 5 Mo maximum.";
+      return "Image trop lourde : 4 Mo maximum.";
     case API_ERROR_REASON.website.invalid_picture:
       return "Format non pris en charge : choisissez un JPEG, PNG ou WebP.";
     case API_ERROR_REASON.website.sirv_not_configured:
