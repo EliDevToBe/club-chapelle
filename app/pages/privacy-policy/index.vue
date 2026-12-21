@@ -43,7 +43,10 @@
         </p>
         <p>
           <span :class="ui.listObject">Destinataire : </span>
-          <span>le bureau, via notre prestataire d’e-mail (Mailtrap)</span>
+          <span
+            >le bureau, via notre prestataire d’e-mail (Mailtrap, données
+            hébergées dans l’Union européenne)</span
+          >
         </p>
         <p>
           <span :class="ui.listObject">Durée : </span>
@@ -72,8 +75,12 @@
           <span>intérêt légitime et gestion de la relation associative</span>
         </p>
         <p>
-          <span :class="ui.listObject">Destinataire : </span>
-          <span>le bureau</span>
+          <span :class="ui.listObject">Destinataires : </span>
+          <span
+            >le bureau ; les e-mails d’invitation et de sécurité sont envoyés
+            via notre prestataire d’e-mail (Mailtrap, données hébergées dans
+            l’Union européenne)</span
+          >
         </p>
         <p>
           <span :class="ui.listObject">Durée : </span>
@@ -145,7 +152,10 @@
         </p>
         <p>
           <span :class="ui.listObject">Destinataire : </span>
-          <span>le membre, via notre prestataire d’e-mail (Mailtrap)</span>
+          <span
+            >le membre, via notre prestataire d’e-mail (Mailtrap, données
+            hébergées dans l’Union européenne)</span
+          >
         </p>
         <p>
           <span :class="ui.listObject">Durée : </span>
