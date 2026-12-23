@@ -1,3 +1,4 @@
+import { useAsyncData } from "#app";
 import type {
   HomepageCarouselSettingsDto,
   WebsiteGalleryDeleteItemResultDto,
@@ -73,25 +74,43 @@ export const usePictureManagement = () => {
     });
   };
 
+  /**
+   * One request per picture: together they could exceed the request size limit.
+   * A refused picture is reported in the results and does not stop the others.
+   */
   const uploadPictures = async (
     files: File[],
   ): Promise<GalleryUploadResponse> => {
-    const formData = new FormData();
+    const results: WebsiteGalleryUploadItemResultDto[] = [];
+
     for (const file of files) {
+      const formData = new FormData();
       formData.append("files", file, file.name);
+
+      try {
+        const response = await $fetch<GalleryUploadResponse>(
+          "/api/admin/website/gallery/upload",
+          {
+            method: "POST",
+            body: formData,
+            credentials: "include",
+          },
+        );
+        results.push(...response.results);
+      } catch (error) {
+        console.error(error);
+        results.push({
+          filename: file.name,
+          success: false,
+          image: null,
+          error: error instanceof Error ? error.message : "Upload failed",
+        });
+      }
     }
 
-    const response = await $fetch<GalleryUploadResponse>(
-      "/api/admin/website/gallery/upload",
-      {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      },
-    );
     await refreshGallery();
 
-    return response;
+    return { results };
   };
 
   const renamePicture = async (
