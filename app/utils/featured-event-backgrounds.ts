@@ -25,7 +25,7 @@ type FeaturedEventBackgroundStyle = {
  * average and 3:1 on its lightest grain, below the 4.5:1 AA level for body text.
  */
 const ORANGE_TEXTURE_CLASS =
-  "bg-[url('/textures/orange-texture250.webp')] bg-repeat bg-size-[125px_125px]";
+  "bg-[url('/textures/orange-texture350-zoom.webp')] bg-repeat bg-size-[125px_125px]";
 
 export const FEATURED_EVENT_BACKGROUND_STYLES: Record<
   FeaturedEventBackground,
